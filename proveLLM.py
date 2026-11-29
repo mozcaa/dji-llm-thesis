@@ -16,12 +16,14 @@ from lxml import etree
 from mission import mission_from_dict
 from parser_xml import mission_to_kmz, write_pretty_xml
 
+from prompt import get_prompt_xml, get_prompt_wpml
+
 
 # Configurazione
 
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
-MODELLO = "llama3.2"
+MODELLO = "qwen3.5:4b-q4_K_M"
 OUT = Path("out")  # Cartella in cui salvare i file generati.
 
 # URI dei due namespace usati nei file DJI: KML per i punti, WPML per i parametri del drone.
@@ -43,41 +45,41 @@ PROMPT_PROVA = ("""
  Genera una missione drone con esattamente 8 waypoint.
 
  Usa queste coordinate nell'ordine:
- WP0 lat 43.10876 lon 12.38830;
- WP1 lat 43.10879 lon 12.38835;
- WP2 lat 43.10882 lon 12.38840;
- WP3 lat 43.10885 lon 12.38845;
- WP4 lat 43.10888 lon 12.38850;
- WP5 lat 43.10891 lon 12.38855;
- WP6 lat 43.10894 lon 12.38860;
- WP7 lat 43.10897 lon 12.38865.
+ Waypoint 0: lat 43.10876 lon 12.38830;
+ Waypoint 1: lat 43.10879 lon 12.38835;
+ Waypoint 2: lat 43.10882 lon 12.38840;
+ Waypoint 3: lat 43.10885 lon 12.38845;
+ Waypoint 4: lat 43.10888 lon 12.38850;
+ Waypoint 5: lat 43.10891 lon 12.38855;
+ Waypoint 6: lat 43.10894 lon 12.38860;
+ Waypoint 7: lat 43.10897 lon 12.38865.
 
  QUOTE E VELOCITA':
- - WP0: quota 10 metri, velocita' 20 m/s.
- - WP1: il doppio della quota e velocita' di WP0.
- - WP2: la meta' della quota e velocita' di WP0.
- - Da WP3 a WP7: il doppio della quota e velocita' di WP0.
+  Waypoint 0: quota 10 metri, velocita' 20 m/s.
+  Waypoint 1: il doppio della quota e velocita' di WP0.
+  Waypoint 2: la meta' della quota e velocita' di WP0.
+  Da Waypoint 3 a Waypoint 7: il doppio della quota e velocita' di Waypoint 0.
 
  AZIONI:
- - WP0: hover di 5 secondi.
- - WP1: hover di 10 secondi.
- - WP2: hover di 15 secondi.
- - WP3: takePhoto con fileSuffix "jam".
- - WP4: focus con focusX 0.6 e focusY 0.7.
- - WP5: zoom con focalLength 2.
- - WP6: gimbalRotate con:
+  Waypoint 0: hover di 5 secondi.
+  Waypoint 1: hover di 10 secondi.
+  Waypoint 2: hover di 15 secondi.
+  Waypoint 3: takePhoto con fileSuffix "jam".
+  Waypoint 4: focus con focusX 0.6 e focusY 0.7.
+  Waypoint 5: zoom con focalLength 2.
+  Waypoint 6: gimbalRotate con:
     gimbalRotateMode = absoluteAngle
     gimbalPitchRotateEnable = 0
     gimbalPitchRotateAngle = -6
     gimbalYawRotateEnable = 0
     gimbalYawRotateAngle = 60
- - WP7: due azioni:
+  Waypoint 7: due azioni:
     rotateYaw con aircraftHeading = 50
     zoom con focalLength = 2
 
  PARAMETRI PAYLOAD:
- - payloadIndex globale = 0.
- - Tutte le azioni hanno payloadPositionIndex = 2,
+  payloadIndex globale = 0.
+  Tutte le azioni hanno payloadPositionIndex = 2,
   tranne takePhoto che ha payloadPositionIndex = 1.
 """
 
@@ -296,7 +298,8 @@ def interroga_llama(prompt, schema=None):
         "model": MODELLO,
         "prompt": prompt,
         "stream": False,  # Attende l'intera risposta, invece di riceverla a pezzi.
-        "options": {"temperature": 0},  # Riduce la variabilità delle risposte.
+        "options": {"temperature": 0, "num_ctx": 16384, "num_predict": -1}, 
+        "think": False,
     }
 
     if schema is not None:
@@ -304,12 +307,21 @@ def interroga_llama(prompt, schema=None):
         data["format"] = schema
 
     # La richiesta HTTP usa JSON anche se chiediamo a Llama di generare XML.
-    response = requests.post(OLLAMA_URL, json=data, timeout=200)
+    response = requests.post(OLLAMA_URL, json=data, timeout=1000)
 
     response.raise_for_status()  # Solleva un errore per risposte HTTP non riuscite.
 
+    result = response.json()
+    print("")
+    print("Motivo terminazione:", result.get("done_reason"))  # Perché il modello ha terminato (stop, length, ecc.).
+    print("Token prompt:", result.get("prompt_eval_count"))  # Numero di token del prompt elaborati dal modello.
+    print("Token generati:", result.get("eval_count"))  # Numero di token prodotti durante la generazione.
+    print("Durata (s):", result.get("eval_duration", 0) / 1e9)  # Tempo impiegato a generare i token, in secondi.
+    print("Caratteri thinking:", len(result.get("thinking") or ""))  # Numero di caratteri del ragionamento restituito.
+    print("Caratteri response:", len(result.get("response") or ""))  # Numero di caratteri della risposta finale.
+    print("")
     # response.json() legge il JSON dell'API,, ["response"] estrae solo il testo prodotto da Llama.
-    return response.json()["response"]
+    return result.get("response","")
 
 
 # Pipeline JSON
@@ -337,80 +349,7 @@ def esegui_json():
 # Nella pipeline XML lo schema XSD non può essere passato nel campo "format" di Ollama.
 # Queste istruzioni spiegano al modello quali tag usare e gli mostrano un esempio.
 # Le due variabili nella f-string inseriscono gli URI dei namespace.
-PROMPT_XML = PROMPT_PROVA + f"""
-
-Restituisci SOLO XML ben formato, senza testo introduttivo
-e senza blocchi Markdown.
-
-Genera esclusivamente gli elementi variabili dei waypoint.
-
-La radice deve essere:
-
-<Placemarks xmlns="{KML_NS}"
-            xmlns:wpml="{WPML_NS}">
-
-Ogni Placemark deve contenere ESATTAMENTE, in quest'ordine:
-
-1) Point/coordinates (ordine longitudine,latitudine) 
-2) wpml:executeHeight
-3) wpml:waypointSpeed
-4) zero o piu' wpml:action
-
-Ogni wpml:action deve contenere:
-- wpml:actionActuatorFunc (tipo di azione, senza prefisso)
-- wpml:actionActuatorFuncParam con i parametri dell'azione
-
-I tipi di azione e i parametri ammessi sono:
-
-- takePhoto: payloadPositionIndex (0,1,2), fileSuffix (stringa)
-- focus: payloadPositionIndex (0,1,2), focusX e focusY (0..1)
-- zoom: payloadPositionIndex (0,1,2), focalLength (>0)
-- gimbalRotate: payloadPositionIndex (0,1,2),
-  gimbalRotateMode (absoluteAngle), gimbalPitchRotateEnable (0,1),
-  gimbalPitchRotateAngle (-180..180), gimbalYawRotateEnable (0,1),
-  gimbalYawRotateAngle (-180..180)
-- rotateYaw: aircraftHeading (-180..180)
-- hover: hoverTime (>0, <=100000)
-
-Esempio di riferimento di un singolo Placemark:
-
-<Placemark>
-  <Point>
-    <coordinates>12.38830,43.10876</coordinates>
-  </Point>
-
-  <wpml:executeHeight>10</wpml:executeHeight>
-  <wpml:waypointSpeed>20</wpml:waypointSpeed>
-
-  <wpml:action>
-    <wpml:actionActuatorFunc>hover</wpml:actionActuatorFunc>
-    <wpml:actionActuatorFuncParam>
-      <wpml:hoverTime>5</wpml:hoverTime>
-    </wpml:actionActuatorFuncParam>
-  </wpml:action>
-
-  <wpml:action>
-    <wpml:actionActuatorFunc>gimbalRotate</wpml:actionActuatorFunc>
-    <wpml:actionActuatorFuncParam>
-      <wpml:payloadPositionIndex>2</wpml:payloadPositionIndex>
-      <wpml:gimbalRotateMode>absoluteAngle</wpml:gimbalRotateMode>
-      <wpml:gimbalPitchRotateEnable>0</wpml:gimbalPitchRotateEnable>
-      <wpml:gimbalPitchRotateAngle>-4</wpml:gimbalPitchRotateAngle>
-      <wpml:gimbalYawRotateEnable>0</wpml:gimbalYawRotateEnable>
-      <wpml:gimbalYawRotateAngle>60</wpml:gimbalYawRotateAngle>
-    </wpml:actionActuatorFuncParam>
-  </wpml:action>
-</Placemark>
-
-NON generare:
-kml, Document, Folder, missionConfig,
-index, actionGroup, actionId, waypointHeadingParam,
-waypointTurnParam oppure useStraightLine.
-
-Questi elementi vengono inseriti da Python.
-
-Chiudi correttamente Placemarks.
-"""
+PROMPT_XML = PROMPT_PROVA  + "\n ORA SEGUONO LE INFORMAZIONI DELLA MISSIONE DA GENERARE\n " + get_prompt_xml(KML_NS, WPML_NS)
 
 
 # Pipeline XML: lettura e validazione
@@ -713,17 +652,64 @@ def esegui_xml():
     print(f"KMZ creato: {percorso}")
 
 
+
+# Pipeline WPML: istruzioni per Llama
+
+# Queste istruzioni spiegano al modello quali tag usare e gli mostrano un esempio.
+# Le due variabili nella f-string inseriscono gli URI dei namespace.
+PROMPT_WPML = get_prompt_wpml(KML_NS, WPML_NS) + "\n ORA SEGUONO LE INFORMAZIONI DELLA MISSIONE DA GENERARE:\n "+PROMPT_PROVA + "\n"
+
+def esegui_wpml():
+    # Qui NON passiamo format=XSD.
+    wpml_generato = interroga_llama(PROMPT_WPML)  
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    percorso = OUT / "waylines_LLM_grezzo.wpml"
+    percorso.write_text(wpml_generato, encoding="utf-8")
+
+    print(f"Risposta salvata in: {percorso}")
+    print(wpml_generato)
+
+    wpml_generato= wpml_generato.strip()
+
+    if( wpml_generato.startswith("```")):
+     wpml_generato= wpml_generato.split("\n",1)[1]
+
+    if( wpml_generato.endswith("```")):
+     wpml_generato = wpml_generato.rsplit("```",1)[0]
+
+    wpml_generato = wpml_generato.strip()
+
+    # Primo controllo: XML ben formato e numero di waypoint.
+    try:
+        root = etree.fromstring(
+            wpml_generato.encode("utf-8"),
+            etree.XMLParser(resolve_entities=False, no_network=True)
+        )
+
+        placemarks = root.findall(f".//{{{KML_NS}}}Placemark")
+        print(f"XML ben formato. Waypoint generati: {len(placemarks)}")
+
+    
+
+    except etree.XMLSyntaxError as errore:
+        print(f"XML non valido sintatticamente: {errore}")
+
+
 # Avvio del programma
 
 # Questo blocco parte solo eseguendo direttamente il file, non quando viene importato.
 if __name__ == "__main__":
-    scelta = input("Pipeline JSON (0) oppure XML (1)? ").strip()  # input() restituisce testo.
+    scelta = input("Pipeline JSON (0) oppure XML (1) oppure intero file WPML (2)? ").strip()  # input() restituisce testo.
 
     if scelta == "0":
         esegui_json()
 
     elif scelta == "1":
         esegui_xml()
+
+    elif scelta == "2":
+        esegui_wpml()
 
     else:
         print("Scelta non valida: inserisci 0 oppure 1.")

@@ -70,8 +70,21 @@
 - Modificato il prompt XML introducendo un esempio di Placemark contenente più azioni, per migliorare la comprensione della struttura richiesta,, non ha funzionato ma anzi genera peggio, mentre la pipeline json è riuscita a generare una missione molto complessa quasi perfettamente.
 - Individuata la necessità di migliorare ulteriormente le istruzioni della pipeline XML.
 
+- 29/11/2026
+- Aggiunta e testata la terza pipeline in proveLLM.py, basata sulla generazione diretta dell'intero file waylines.wpml tramite Ollama, senza passare per oggetti Mission.
+- Testati i modelli Qwen3 4B e Qwen3.5 4B, riscontrando inizialmente problemi di generazione incompleta, XML malformato ed errori nei parametri, Qwen3.5 4B ha offerto prestazioni migliori, Qwen3 4B entrava in loop generando all' infinito.
+- Migliorato il prompt WPML, specificando regole per quote, velocità, indici degli actionGroup e calcolo di distanza e durata.
+- Aggiunti i parametri di generazione e le stampe diagnostiche di Ollama per monitorare token, durata e motivo di terminazione.
+- Eseguito un primo confronto delle tre pipeline con Qwen3.5 4B sulla stessa missione da 8 waypoint e 9 azioni.
+- Tutte e tre le pipeline hanno prodotto documenti sintatticamente validi con 8 waypoint e 9 azioni, ma con alcuni errori semantici, soprattutto nelle quote, nelle velocità e nei calcoli della pipeline WPML.
+
 ### Next steps
 
+- Completare la terza pipeline, creando il KMZ a partire dal WPML generato direttamente dall'LLM.
+- Verificare l'importazione dei KMZ nel planner web e successivamente nell'app DJI.
+- Implementare metriche automatiche per valutare la fedeltà delle missioni alle richieste.
+- Ripetere i test su missioni di diversa complessità e confrontare modelli più piccoli.
+- Integrare le pipeline nel backend Flask e preparare i benchmark su PC e Raspberry Pi 5.
 - Testare la generazione di missioni 
 - Integrare Ollama nel backend Flask e aggiungere al frontend un campo per generare missioni direttamente da richieste in linguaggio naturale.
 - Implementare la seconda pipeline basata sulla generazione diretta di XML/WPML tramite LLM, con successiva validazione e creazione del KMZ.
