@@ -765,13 +765,14 @@ function addWaypointToSidebar(waypoint) {
 
     const waypointElement = document.createElement('div');
     waypointElement.id = `waypoint-${waypoint.waypoint_id}`;  // ID HTML univoco per questo waypoint.
-
+    
     // Mostra 6 cifre decimali senza cambiare le coordinate originali.
     const latFixed = waypoint.lat.toFixed(6);
     const lonFixed = waypoint.lon.toFixed(6);
 
     // I valori sono quelli ricevuti dal backend, non numeri fissi.
-    waypointElement.innerHTML = `<b>${waypoint.waypoint_id}: (${latFixed}, ${lonFixed})</b> <b><a href="#" class="remove-waypoint">del</a></b>
+    waypointElement.innerHTML = `
+                                 <b>${waypoint.waypoint_id}: (${latFixed}, ${lonFixed})</b> <b><a href="#" class="remove-waypoint">del</a></b>
                                  <label>Speed: <input type="number" step="any" min="0.1" class="waypoint-speed" value="${waypoint.speed}"></label>
                                  <label>Quote: <input type="number" step="any" min="0.1" class="waypoint-quote" value="${waypoint.quote}"></label>  `;
     // Il link del cancella-waypoint richiama la relativa API.
@@ -884,6 +885,8 @@ function addWaypointToSidebar(waypoint) {
     enableActionSorting(actionItemsContainer, waypoint.waypoint_id);
     waypointElement.appendChild(actionsList);
     waypointsListEl.appendChild(waypointElement);
+
+
 }
 
 // Gestisce Ctrl+Z, Ctrl+Y e Ctrl+Maiusc+Z fuori dai campi di testo.
@@ -917,9 +920,35 @@ function handleUndoRedoShortcuts(event) {
     }
 }
 
-// Crea i pulsanti Save, Load, Undo e Redo e associa le relative operazioni.
+// Crea i pulsanti Save, Load, Undo e Redo e associa le relative operazioni. Crea anche le opzioni AI
 function addOptionsButtons() {
     const optionsDiv = byId('options');
+
+    const aiForm = document.createElement('form');
+
+    aiForm.innerHTML = `
+       <label for="AI-select">Choose a pipeline</label>
+       <select id="AI-select" required>
+          <option value="">-- Select --</option>
+          <option value="json">JSON Generation</option>
+          <option value="XML">Partial XML Generation</option>
+          <option value="WPML">Full WPML Generation</option>
+       </select>
+
+       <label for="AI-text">Generate your mission here</label>
+       <textarea id="AI-text" placeholder="Describe your mission..." required></textarea>
+
+       <input class="option-button" id= "send-AI-mission" type="submit" value="Generate Mission">
+      `;
+    aiForm.addEventListener('submit', (event) => {
+
+    event.preventDefault(); 
+    const pipeline = byId('AI-select').value;
+    const prompt = byId('AI-text').value.trim();
+    generateMission(prompt, pipeline) //Richiama la route per mandare le informazioni per la generazione AI al backend
+    });
+
+    optionsDiv.appendChild(aiForm);
 
     const saveButton = document.createElement('button');
     saveButton.id = 'saveButton';
@@ -974,7 +1003,21 @@ function addOptionsButtons() {
     optionsDiv.appendChild(redoButton);
 }
 
-
+ // Invia al backend il prompt e la pipeline scelta per generare una missione tramite IA.
+function generateMission(prompt, pipeline) {
+    
+    postJson('/AInfo', { prompt, pipeline })
+        .then((response) => ensureOk(response, 'Failed to generate mission.'))    // Controlla la risposta HTTP e segnala eventuali errori (400, 500, ecc.).
+        .then((response) => response.json())  // Converte il corpo JSON della risposta in un oggetto JavaScript.
+        .then((data) => {
+            console.log(data.message);
+            renderMissionToMap(data.mission); // Se Flask restituisce la missione, la visualizza direttamente.
+        })
+        .catch((error) => {
+            console.error('Error generating mission:', error);
+            alert(error.message);
+        });
+}
 // =========================
 // Bootstrap
 // =========================

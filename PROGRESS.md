@@ -78,14 +78,22 @@
 - Eseguito un primo confronto delle tre pipeline con Qwen3.5 4B sulla stessa missione da 8 waypoint e 9 azioni.
 - Tutte e tre le pipeline hanno prodotto documenti sintatticamente validi con 8 waypoint e 9 azioni, ma con alcuni errori semantici, soprattutto nelle quote, nelle velocità e nei calcoli della pipeline WPML.
 
+- 30/11/2026
+- Implementata la validazione strutturale della terza pipeline WPML, con verifica dei campi obbligatori e delle eventuali azioni.
+- Completata la creazione del KMZ a partire dal WPML generato direttamente dall'LLM, soltanto dopo il superamento della validazione strutturale.
+- Aggiunto al planner web un form per inserire richieste in linguaggio naturale e selezionare una delle tre pipeline (JSON, XML intermedio, WPML completo).
+- Aggiornato il CSS della sidebar per integrare il nuovo form con lo stile dell'interfaccia.
+- Creato il modulo Python dedicato alla generazione delle missioni tramite Ollama, separandolo dagli script di benchmark.
+- Implementata la route Flask /AInfo per ricevere prompt e pipeline, generare una missione e aggiornare lo stato del backend.
+- Integrata e testata con successo la pipeline JSON nel planner web: la missione generata dall'LLM viene convertita in un oggetto Mission e visualizzata direttamente sulla mappa.
+
 ### Next steps
 
-- Completare la terza pipeline, creando il KMZ a partire dal WPML generato direttamente dall'LLM.
-- Verificare l'importazione dei KMZ nel planner web e successivamente nell'app DJI.
+- Aggiungere un indicatore di caricamento durante la generazione tramite Ollama, disabilitando temporaneamente il pulsante.
+- Integrare la seconda pipeline (XML intermedio) nel planner.
+- Integrare la terza pipeline (WPML completo), convertendo il risultato in un oggetto Mission visualizzabile.
+- Completare la validazione dei valori e dei parametri generati tramite validator.py.
+- Verificare Undo/Redo, modifica dei waypoint ed esportazione KMZ dopo la generazione IA.
 - Implementare metriche automatiche per valutare la fedeltà delle missioni alle richieste.
 - Ripetere i test su missioni di diversa complessità e confrontare modelli più piccoli.
-- Integrare le pipeline nel backend Flask e preparare i benchmark su PC e Raspberry Pi 5.
 - Testare la generazione di missioni 
-- Integrare Ollama nel backend Flask e aggiungere al frontend un campo per generare missioni direttamente da richieste in linguaggio naturale.
-- Implementare la seconda pipeline basata sulla generazione diretta di XML/WPML tramite LLM, con successiva validazione e creazione del KMZ.
-- Integrare anche questa pipeline.

@@ -657,20 +657,214 @@ def esegui_xml():
 
 # Queste istruzioni spiegano al modello quali tag usare e gli mostrano un esempio.
 # Le due variabili nella f-string inseriscono gli URI dei namespace.
+
+def valida_wpml(wpml_generato):
+    isok = True
+
+    try:
+        root = etree.fromstring(
+            wpml_generato.encode("utf-8"),
+            etree.XMLParser(resolve_entities=False, no_network=True)
+        )
+
+    except etree.XMLSyntaxError as errore:
+        print(f"XML non valido sintatticamente: {errore}")
+        return None
+
+    print("XML ben formato. Validazione strutturale in corso.")
+
+    # Radice
+    if root.tag != f"{{{KML_NS}}}kml":
+        print("Radice kml non valida")
+        isok = False
+
+    # Document
+    document = root.find(f"{{{KML_NS}}}Document")
+
+    if document is None:
+        print("Document mancante")
+        isok = False
+
+    else:
+        # missionConfig
+        mission_config = document.find(f"{{{WPML_NS}}}missionConfig")
+
+        if mission_config is None:
+            print("missionConfig mancante")
+            isok = False
+
+        else:
+            for campo in (
+                "globalRTHHeight",
+                "flyToWaylineMode",
+                "finishAction",
+                "exitOnRCLost",
+                "executeRCLostAction",
+                "takeOffSecurityHeight",
+                "globalTransitionalSpeed"
+            ):
+                if mission_config.find(f"{{{WPML_NS}}}{campo}") is None:
+                    print(f"missionConfig: {campo} mancante")
+                    isok = False
+
+            # droneInfo
+            drone_info = mission_config.find(f"{{{WPML_NS}}}droneInfo")
+
+            if drone_info is None:
+                print("droneInfo mancante")
+                isok = False
+            elif drone_info.find(f"{{{WPML_NS}}}droneEnumValue") is None:
+                print("droneEnumValue mancante")
+                isok = False
+
+            # payloadInfo
+            payload_info = mission_config.find(f"{{{WPML_NS}}}payloadInfo")
+
+            if payload_info is None:
+                print("payloadInfo mancante")
+                isok = False
+            else:
+                for campo in ("payloadEnumValue", "payloadPositionIndex"):
+                    if payload_info.find(f"{{{WPML_NS}}}{campo}") is None:
+                        print(f"payloadInfo: {campo} mancante")
+                        isok = False
+
+        # Folder
+        folder = document.find(f"{{{KML_NS}}}Folder")
+
+        if folder is None:
+            print("Folder mancante")
+            isok = False
+
+        else:
+            for campo in (
+                "templateId",
+                "executeHeightMode",
+                "waylineId",
+                "distance",
+                "duration",
+                "autoFlightSpeed"
+            ):
+                if folder.find(f"{{{WPML_NS}}}{campo}") is None:
+                    print(f"Folder: {campo} mancante")
+                    isok = False
+
+            # Waypoint
+            placemarks = folder.findall(f"{{{KML_NS}}}Placemark")
+
+            print(f"Waypoint generati: {len(placemarks)}")
+
+            if len(placemarks) == 0:
+                print("Nessun waypoint presente")
+                isok = False
+
+            for i, wp in enumerate(placemarks):
+
+                # Point e coordinates
+                point = wp.find(f"{{{KML_NS}}}Point")
+
+                if point is None:
+                    print(f"WP{i}: Point mancante")
+                    isok = False
+                elif point.find(f"{{{KML_NS}}}coordinates") is None:
+                    print(f"WP{i}: coordinates mancante")
+                    isok = False
+
+                # Campi principali del waypoint
+                for campo in (
+                    "index",
+                    "executeHeight",
+                    "waypointSpeed",
+                    "useStraightLine"
+                ):
+                    if wp.find(f"{{{WPML_NS}}}{campo}") is None:
+                        print(f"WP{i}: {campo} mancante")
+                        isok = False
+
+                # Heading
+                heading = wp.find(f"{{{WPML_NS}}}waypointHeadingParam")
+
+                if heading is None:
+                    print(f"WP{i}: waypointHeadingParam mancante")
+                    isok = False
+                elif heading.find(f"{{{WPML_NS}}}waypointHeadingMode") is None:
+                    print(f"WP{i}: waypointHeadingMode mancante")
+                    isok = False
+
+                # Turn
+                turn = wp.find(f"{{{WPML_NS}}}waypointTurnParam")
+
+                if turn is None:
+                    print(f"WP{i}: waypointTurnParam mancante")
+                    isok = False
+                else:
+                    for campo in ("waypointTurnMode", "waypointTurnDampingDist"):
+                        if turn.find(f"{{{WPML_NS}}}{campo}") is None:
+                            print(f"WP{i}: {campo} mancante")
+                            isok = False
+
+                # actionGroup è facoltativo
+                gruppi = wp.findall(f"{{{WPML_NS}}}actionGroup")
+
+                if len(gruppi) > 1:
+                    print(f"WP{i}: più actionGroup presenti")
+                    isok = False
+
+                for gruppo in gruppi:
+
+                    for campo in (
+                        "actionGroupId",
+                        "actionGroupStartIndex",
+                        "actionGroupEndIndex",
+                        "actionGroupMode"
+                    ):
+                        if gruppo.find(f"{{{WPML_NS}}}{campo}") is None:
+                            print(f"WP{i}: {campo} mancante")
+                            isok = False
+
+                    trigger = gruppo.find(f"{{{WPML_NS}}}actionTrigger")
+
+                    if trigger is None:
+                        print(f"WP{i}: actionTrigger mancante")
+                        isok = False
+                    elif trigger.find(f"{{{WPML_NS}}}actionTriggerType") is None:
+                        print(f"WP{i}: actionTriggerType mancante")
+                        isok = False
+
+                    azioni = gruppo.findall(f"{{{WPML_NS}}}action")
+
+                    if len(azioni) == 0:
+                        print(f"WP{i}: actionGroup senza azioni")
+                        isok = False
+
+                    for j, azione in enumerate(azioni):
+                        for campo in (
+                            "actionId",
+                            "actionActuatorFunc",
+                            "actionActuatorFuncParam"
+                        ):
+                            if azione.find(f"{{{WPML_NS}}}{campo}") is None:
+                                print(f"WP{i}, azione {j}: {campo} mancante")
+                                isok = False
+
+    # Risultato finale
+    if isok:
+        print("Validazione strutturale superata.")
+        return root
+
+    print("Validazione strutturale fallita.")
+    return None
+
+
 PROMPT_WPML = get_prompt_wpml(KML_NS, WPML_NS) + "\n ORA SEGUONO LE INFORMAZIONI DELLA MISSIONE DA GENERARE:\n "+PROMPT_PROVA + "\n"
 
 def esegui_wpml():
-    # Qui NON passiamo format=XSD.
-    wpml_generato = interroga_llama(PROMPT_WPML)  
+    
+    wpml_generato = interroga_llama(PROMPT_WPML)
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    percorso = OUT / "waylines_LLM_grezzo.wpml"
-    percorso.write_text(wpml_generato, encoding="utf-8")
-
-    print(f"Risposta salvata in: {percorso}")
     print(wpml_generato)
 
-    wpml_generato= wpml_generato.strip()
+    wpml_generato = wpml_generato.strip()
 
     if( wpml_generato.startswith("```")):
      wpml_generato= wpml_generato.split("\n",1)[1]
@@ -680,20 +874,35 @@ def esegui_wpml():
 
     wpml_generato = wpml_generato.strip()
 
-    # Primo controllo: XML ben formato e numero di waypoint.
-    try:
-        root = etree.fromstring(
-            wpml_generato.encode("utf-8"),
-            etree.XMLParser(resolve_entities=False, no_network=True)
-        )
+    wpml_testato =   valida_wpml(wpml_generato)
 
-        placemarks = root.findall(f".//{{{KML_NS}}}Placemark")
-        print(f"XML ben formato. Waypoint generati: {len(placemarks)}")
+    cartella = OUT / "wpmz"
+    cartella.mkdir(parents=True, exist_ok=True)
 
-    
+    percorso = OUT / "waylines_LLM_grezzo.wpml"
+    percorso.write_text(wpml_generato, encoding="utf-8")
 
-    except etree.XMLSyntaxError as errore:
-        print(f"XML non valido sintatticamente: {errore}")
+    print(f"Risposta salvata in: {percorso}")
+   
+    if (wpml_testato is not None):
+
+     
+      write_pretty_xml(wpml_testato , str(cartella / "waylines.wpml"))
+
+      template = etree.Element(kml("kml"), nsmap=NSMAP)
+      etree.SubElement(template, kml("Document"))
+      write_pretty_xml(template, str(cartella / "template.kml"))
+            
+      percorso = OUT / "mission_LLM_WPML.kmz"
+
+      # "w" crea/sovrascrive l'archivio; ZIP_DEFLATED ne abilita la compressione.
+      with zipfile.ZipFile(percorso, "w", zipfile.ZIP_DEFLATED) as archivio:
+       for file in ("template.kml", "waylines.wpml"):
+         archivio.write(cartella / file, arcname=f'wpmz/{file}')
+
+      print(f"KMZ creato: {percorso}")
+      return percorso  # Restituisce il Path del KMZ, non il suo contenuto.
+    else: return None
 
 
 # Avvio del programma

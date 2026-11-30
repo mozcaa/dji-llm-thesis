@@ -265,7 +265,60 @@ body.planner-page {
     gap: 8px;
 }
 
+#options form {
+    grid-column: 1 / -1;
 
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+/* Etichette del form. */
+#options form label {
+    color: var(--ui-muted);
+    font-size: var(--label-font-size);
+    font-weight: 600;
+}
+
+/* Stile uniforme per menu e textarea. */
+#options form select,
+#options form textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 10px;
+
+    border: 1px solid #c9d9ce;
+    border-radius: var(--radius-xs);
+
+    background: #f9fcfa;
+    color: var(--ui-text);
+
+    font-family: var(--font-sans);
+    font-size: 0.92rem;
+}
+
+/* Campo per descrivere la missione. */
+#options form textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+/* Evidenzia il campo selezionato. */
+#options form select:focus,
+#options form textarea:focus {
+    outline: 2px solid #b5dbc3;
+    border-color: #8db89c;
+}
+
+#send-AI-mission{
+
+margin-bottom: 10px;    
+}
 /* =========================
    Buttons & Controls
    ========================= */
@@ -299,7 +352,9 @@ button,
 
 /* Leggero effetto di sollevamento quando il mouse passa sul pulsante. */
 button:hover,
-.option-button:hover {
+.option-button:hover,
+#send-AI-mission:hover
+ {
     transform: translateY(-1px);
     border-color: #9dc3ab;
     box-shadow: 0 6px 14px rgba(47, 127, 73, 0.18);

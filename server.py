@@ -6,6 +6,7 @@ from flask import Flask, render_template, jsonify, request, send_from_directory
 from mission import create_mock_mission, print_mission, Waypoint, Action, ACTIONS, create_empty_mission, mission_from_dict
 from parser_xml import mission_to_kmz, kmz_to_mission
 import validator  # Funzioni di validazione di waypoint, azioni e parametro globale.
+from pipeline import avviopipelines
 
 
 # Applicazione Flask e missione conservata in memoria.
@@ -496,6 +497,38 @@ def redo():
         "canUndo": len(undo_stack) > 0,
         "canRedo": len(redo_stack) > 0
     }), 200
+
+@app.route('/AInfo', methods=['POST'])
+def ai_info():
+    global mission
+
+    data = request.get_json()
+
+    prompt = data['prompt'].strip()
+    pipeline = data['pipeline']
+
+    if not prompt:
+        return jsonify({"message": "Prompt vuoto"}), 400
+
+    try:
+        # Genera la nuova missione.
+        AImission = avviopipelines(prompt, pipeline)
+        # Qui andrà applicata anche la validazione dei valori
+        # della missione, prima di sostituire quella corrente.
+
+        # Salva la vecchia missione per Undo.
+        _record_undo_state()
+
+        # Aggiorna la missione utilizzata dal backend.
+        mission = AImission
+
+        return jsonify({
+            "message": "Missione generata correttamente",
+            "mission": mission.to_dict()
+        }), 200
+
+    except ValueError as errore:
+        return jsonify({"message": str(errore)}), 400
 
 
 # Avvia il server Flask quando il modulo viene eseguito direttamente.
