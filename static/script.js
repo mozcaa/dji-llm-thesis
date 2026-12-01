@@ -923,6 +923,10 @@ function handleUndoRedoShortcuts(event) {
 // Crea i pulsanti Save, Load, Undo e Redo e associa le relative operazioni. Crea anche le opzioni AI
 function addOptionsButtons() {
     const optionsDiv = byId('options');
+    
+    const blockOverlay = document.createElement('div') //Durante la generazione della missione questo overlay da hidden passerà a z index altissimo per intercettare gli input
+    blockOverlay.id = 'ai-overlay';
+    byId('sidebar').appendChild(blockOverlay);
 
     const aiForm = document.createElement('form');
 
@@ -938,7 +942,7 @@ function addOptionsButtons() {
        <label for="AI-text">Generate your mission here</label>
        <textarea id="AI-text" placeholder="Describe your mission..." required></textarea>
 
-       <input class="option-button" id= "send-AI-mission" type="submit" value="Generate Mission">
+       <button class="option-button" id= "send-AI-mission" type="submit">Generate Mission</button>
       `;
     aiForm.addEventListener('submit', (event) => {
 
@@ -1006,6 +1010,14 @@ function addOptionsButtons() {
  // Invia al backend il prompt e la pipeline scelta per generare una missione tramite IA.
 function generateMission(prompt, pipeline) {
     
+    const button= byId('send-AI-mission');
+    const sidebar = byId('sidebar');
+    // Blocca le interazioni con la sidebar.
+    sidebar.classList.add('is-generating');
+    button.disabled= true; 
+    button.innerHTML = `Generating<span class="loading-dots"></span>`
+
+
     postJson('/AInfo', { prompt, pipeline })
         .then((response) => ensureOk(response, 'Failed to generate mission.'))    // Controlla la risposta HTTP e segnala eventuali errori (400, 500, ecc.).
         .then((response) => response.json())  // Converte il corpo JSON della risposta in un oggetto JavaScript.
@@ -1016,7 +1028,14 @@ function generateMission(prompt, pipeline) {
         .catch((error) => {
             console.error('Error generating mission:', error);
             alert(error.message);
-        });
+        })
+        .finally(() => {
+            // Ripristina sempre l'interfaccia.
+            sidebar.classList.remove('is-generating');
+            button.disabled = false;
+            button.textContent = 'Generate Mission';
+        });  
+        
 }
 // =========================
 // Bootstrap

@@ -7,7 +7,8 @@ from mission import create_mock_mission, print_mission, Waypoint, Action, ACTION
 from parser_xml import mission_to_kmz, kmz_to_mission
 import validator  # Funzioni di validazione di waypoint, azioni e parametro globale.
 from pipeline import avviopipelines
-
+from lxml import etree
+from jsonschema.exceptions import ValidationError
 
 # Applicazione Flask e missione conservata in memoria.
 app = Flask(__name__)
@@ -527,7 +528,7 @@ def ai_info():
             "mission": mission.to_dict()
         }), 200
 
-    except ValueError as errore:
+    except (ValueError, ValidationError,etree.XMLSyntaxError, etree.DocumentInvalid) as errore:
         return jsonify({"message": str(errore)}), 400
 
 

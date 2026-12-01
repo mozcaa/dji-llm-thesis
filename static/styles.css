@@ -297,7 +297,6 @@ body.planner-page {
 
     background: #f9fcfa;
     color: var(--ui-text);
-
     font-family: var(--font-sans);
     font-size: 0.92rem;
 }
@@ -352,14 +351,44 @@ button,
 
 /* Leggero effetto di sollevamento quando il mouse passa sul pulsante. */
 button:hover,
-.option-button:hover,
-#send-AI-mission:hover
+.option-button:hover
  {
     transform: translateY(-1px);
     border-color: #9dc3ab;
     box-shadow: 0 6px 14px rgba(47, 127, 73, 0.18);
 }
 
+/* Durante la generazione impedisce i clic sui contenuti della sidebar. */
+#sidebar.is-generating > * {
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+/* Mostra il cursore di attesa nella sidebar. */
+#sidebar.is-generating {
+    cursor: wait;
+}
+
+
+/* Mostra progressivamente da zero a tre puntini. */
+.loading-dots::after {
+    content: "...";
+    display: inline-block;
+    width: 0;  /* Inizialmente nasconde tutti i puntini. */
+    overflow: hidden;
+    white-space: nowrap;  /* Impedisce di andare a capo. */
+    vertical-align: bottom;
+    font-family: monospace;
+
+    animation: loading-dots 2s steps(4, end) infinite;
+}
+
+/* Aumenta la larghezza a scatti, poi ricomincia da zero. */
+@keyframes loading-dots {
+    to {
+        width: 4.5ch;  /* Spazio per circa tre caratteri. */
+    }
+}
 
 /* =========================
    Mission Blocks
