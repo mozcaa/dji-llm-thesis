@@ -1,4 +1,19 @@
 
+from config import (
+    PAYLOAD_INDICES,
+    MAX_FILE_SUFFIX_LENGTH,
+    MIN_FOCUS, MAX_FOCUS,
+    MIN_FOCAL_LENGTH,
+    MIN_GIMBAL_ANGLE, MAX_GIMBAL_ANGLE,
+    MIN_AIRCRAFT_HEADING, MAX_AIRCRAFT_HEADING,
+    MIN_HOVER_TIME, MAX_HOVER_TIME,
+    MIN_LAT, MAX_LAT, MIN_LON, MAX_LON,
+    MIN_ALTITUDE, MAX_ALTITUDE, MIN_SPEED, MAX_SPEED,
+    DRONE_ENUM, PAYLOAD_ENUM, PAYLOAD_INDEX,
+    RTH_HEIGHT, TAKEOFF_SECURITY_HEIGHT
+)
+
+
 def get_prompt_xml(KML_NS, WPML_NS):
   return f"""
 
@@ -35,6 +50,15 @@ Altitude must appear only in wpml:executeHeight.
 
 WAYPOINT RULES:
 
+WAYPOINT NUMERICAL LIMITS:
+
+- latitude: {MIN_LAT}..{MAX_LAT}
+- longitude: {MIN_LON}..{MAX_LON}
+- executeHeight: {MIN_ALTITUDE}..{MAX_ALTITUDE}
+- waypointSpeed: {MIN_SPEED}..{MAX_SPEED}
+
+All numerical values must be finite.
+
 - Generate exactly the requested number of waypoints.
 - Preserve the order specified in the request.
 - The first Placemark corresponds to WP0,
@@ -69,35 +93,40 @@ the required parameters for that action.
 ALLOWED ACTIONS AND PARAMETERS:
 
 takePhoto:
-- payloadPositionIndex (0, 1, 2)
-- fileSuffix (string)
+- payloadPositionIndex ({", ".join(map(str, PAYLOAD_INDICES))})
+- fileSuffix (string, maximum {MAX_FILE_SUFFIX_LENGTH} characters)
 
 focus:
-- payloadPositionIndex (0, 1, 2)
-- focusX (0..1)
-- focusY (0..1)
+- payloadPositionIndex ({", ".join(map(str, PAYLOAD_INDICES))})
+- focusX ({MIN_FOCUS}..{MAX_FOCUS})
+- focusY ({MIN_FOCUS}..{MAX_FOCUS})
 
 zoom:
-- payloadPositionIndex (0, 1, 2)
-- focalLength (>0)
+- payloadPositionIndex ({", ".join(map(str, PAYLOAD_INDICES))})
+- focalLength (strictly greater than {MIN_FOCAL_LENGTH})
 
 gimbalRotate:
-- payloadPositionIndex (0, 1, 2)
-- gimbalRotateMode (absoluteAngle)
-- gimbalPitchRotateEnable (0, 1)
-- gimbalPitchRotateAngle (-180..180)
-- gimbalYawRotateEnable (0, 1)
-- gimbalYawRotateAngle (-180..180)
+- payloadPositionIndex ({", ".join(map(str, PAYLOAD_INDICES))})
+- gimbalRotateMode (MUST be the exact string "absoluteAngle", NEVER 1 or any other value)
+- gimbalPitchRotateEnable (integer: 0 or 1)
+- gimbalPitchRotateAngle ({MIN_GIMBAL_ANGLE}..{MAX_GIMBAL_ANGLE})
+- gimbalYawRotateEnable (integer: 0 or 1)
+- gimbalYawRotateAngle ({MIN_GIMBAL_ANGLE}..{MAX_GIMBAL_ANGLE})
 
 rotateYaw:
-- aircraftHeading (-180..180)
+- aircraftHeading ({MIN_AIRCRAFT_HEADING}..{MAX_AIRCRAFT_HEADING})
 
 hover:
-- hoverTime (>0, <=100000)
+- hoverTime (strictly greater than {MIN_HOVER_TIME}, maximum {MAX_HOVER_TIME})
 
 Do not invent parameters.
 Do not omit required parameters.
 Use exactly the requested values.
+
+For gimbalRotate, always include all six required parameters.
+Even when gimbalYawRotateEnable or gimbalPitchRotateEnable
+is 0, the corresponding angle parameter must still be present.
+Use 0 for the angle when its rotation is disabled.
 
 STRUCTURE-ONLY EXAMPLE:
 
@@ -159,6 +188,7 @@ FINAL RULES:
 - Stop immediately after </Placemarks>.
 
 - Every action requiring payloadPositionIndex must explicitly include it. If the user does not specify a payload index, use 0. Never omit required action parameters.
+
 """
 
 
@@ -199,7 +229,9 @@ STRUCTURAL RULES:
    Do not create an actionGroup for waypoints without actions.
 9. Do not omit repeated actions at consecutive waypoints.
 10. Do not add unrequested waypoints.
-11. Do not copy numerical values from the XML example.
+11. Do not copy waypoint coordinates, altitudes, speeds,
+    actions, distance or duration from the XML example.
+    Use the configured drone and payload identifiers.
 
 ASSIGNING ACTIONS TO WAYPOINTS:
 
@@ -252,6 +284,15 @@ If a waypoint has multiple actions:
   to the waypoint index.
 
 MANDATORY NUMERICAL RULES:
+
+WAYPOINT NUMERICAL LIMITS:
+
+- latitude: {MIN_LAT}..{MAX_LAT}
+- longitude: {MIN_LON}..{MAX_LON}
+- executeHeight: {MIN_ALTITUDE}..{MAX_ALTITUDE}
+- waypointSpeed: {MIN_SPEED}..{MAX_SPEED}
+
+All numerical values must be finite.
 
 A. CALCULATING ALTITUDES AND SPEEDS
 
@@ -432,24 +473,31 @@ D. FINAL CALCULATION RULES
 SUPPORTED ACTIONS AND REQUIRED PARAMETERS:
 
 takePhoto:
-  payloadPositionIndex, fileSuffix
+- payloadPositionIndex ({", ".join(map(str, PAYLOAD_INDICES))})
+- fileSuffix (string, maximum {MAX_FILE_SUFFIX_LENGTH} characters)
 
 focus:
-  payloadPositionIndex, focusX, focusY
+- payloadPositionIndex ({", ".join(map(str, PAYLOAD_INDICES))})
+- focusX ({MIN_FOCUS}..{MAX_FOCUS})
+- focusY ({MIN_FOCUS}..{MAX_FOCUS})
 
 zoom:
-  payloadPositionIndex, focalLength
+- payloadPositionIndex ({", ".join(map(str, PAYLOAD_INDICES))})
+- focalLength (strictly greater than {MIN_FOCAL_LENGTH})
 
 gimbalRotate:
-  payloadPositionIndex, gimbalRotateMode,
-  gimbalPitchRotateEnable, gimbalPitchRotateAngle,
-  gimbalYawRotateEnable, gimbalYawRotateAngle
+- payloadPositionIndex ({", ".join(map(str, PAYLOAD_INDICES))})
+- gimbalRotateMode (MUST be the exact string "absoluteAngle", NEVER 1 or any other value)
+- gimbalPitchRotateEnable (integer: 0 or 1)
+- gimbalPitchRotateAngle ({MIN_GIMBAL_ANGLE}..{MAX_GIMBAL_ANGLE})
+- gimbalYawRotateEnable (integer: 0 or 1)
+- gimbalYawRotateAngle ({MIN_GIMBAL_ANGLE}..{MAX_GIMBAL_ANGLE})
 
 rotateYaw:
-  aircraftHeading
+- aircraftHeading ({MIN_AIRCRAFT_HEADING}..{MAX_AIRCRAFT_HEADING})
 
 hover:
-  hoverTime
+- hoverTime (strictly greater than {MIN_HOVER_TIME}, maximum {MAX_HOVER_TIME})
 
 ACTION RULES:
 
@@ -465,6 +513,10 @@ ACTION RULES:
   generate two separate wpml:action elements
   inside the same actionGroup.
 - Do not add actions appearing only in the example.
+-For gimbalRotate, always include all six required parameters.
+Even when gimbalYawRotateEnable or gimbalPitchRotateEnable
+is 0, the corresponding angle parameter must still be present.
+Use 0 for the angle when its rotation is disabled.
 
 STRUCTURE-ONLY EXAMPLE:
 
@@ -484,19 +536,19 @@ The example does NOT represent the mission to generate.
 <kml xmlns="{KML_NS}" xmlns:wpml="{WPML_NS}">
   <Document>
     <wpml:missionConfig>
-      <wpml:globalRTHHeight>30</wpml:globalRTHHeight>
+      <wpml:globalRTHHeight>{RTH_HEIGHT}</wpml:globalRTHHeight>
       <wpml:flyToWaylineMode>safely</wpml:flyToWaylineMode>
       <wpml:finishAction>goHome</wpml:finishAction>
       <wpml:exitOnRCLost>executeLostAction</wpml:exitOnRCLost>
       <wpml:executeRCLostAction>hover</wpml:executeRCLostAction>
-      <wpml:takeOffSecurityHeight>30</wpml:takeOffSecurityHeight>
+      <wpml:takeOffSecurityHeight>{TAKEOFF_SECURITY_HEIGHT}</wpml:takeOffSecurityHeight>
       <wpml:globalTransitionalSpeed>3</wpml:globalTransitionalSpeed>
       <wpml:droneInfo>
-        <wpml:droneEnumValue>60</wpml:droneEnumValue>
+        <wpml:droneEnumValue>{DRONE_ENUM}</wpml:droneEnumValue>
       </wpml:droneInfo>
       <wpml:payloadInfo>
-        <wpml:payloadEnumValue>42</wpml:payloadEnumValue>
-        <wpml:payloadPositionIndex>0</wpml:payloadPositionIndex>
+        <wpml:payloadEnumValue>{PAYLOAD_ENUM}</wpml:payloadEnumValue>
+        <wpml:payloadPositionIndex>{PAYLOAD_INDEX}</wpml:payloadPositionIndex>
       </wpml:payloadInfo>
     </wpml:missionConfig>
 

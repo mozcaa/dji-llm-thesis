@@ -1,5 +1,15 @@
 
 import math
+from config import (
+    MIN_LAT, MAX_LAT, MIN_LON, MAX_LON,
+    MIN_ALTITUDE, MAX_ALTITUDE, MIN_SPEED, MAX_SPEED,
+    MIN_FOCUS, MAX_FOCUS,
+    MIN_GIMBAL_ANGLE, MAX_GIMBAL_ANGLE,
+    MIN_AIRCRAFT_HEADING, MAX_AIRCRAFT_HEADING,
+    MIN_HOVER_TIME, MAX_HOVER_TIME,
+    MIN_FOCAL_LENGTH, MAX_FILE_SUFFIX_LENGTH,
+    PAYLOAD_INDICES
+)
 
 
 # Seleziona il validatore dell'azione da AGGIUNGERE.
@@ -31,6 +41,8 @@ def validatorAddFun(action_name, parameters, waypointindex, waypointnumber):
         return False, f"Azione sconosciuta: {action_name}"
 
 
+
+
 # Seleziona il validatore per la modifica di UN parametro di un'azione.
 # Riceve il nome dell'azione già recuperato dal modello in server.py.
 # Le funzioni specifiche controllano anche gli indici del waypoint e dell'azione.
@@ -60,7 +72,6 @@ def validatorFunUpdate(action_name, parameter, waypointindex, waypointnumber, pa
 
 
 
-    
 
 
 # Controlla che siano presenti tutti e soli i parametri richiesti.
@@ -164,10 +175,10 @@ def validateGlobalParameter(parameter, value):
             if str(number) != str(value):
                 return False, "payloadIndex deve essere un numero intero"
 
-            if number in {0, 1, 2}:
+            if number in PAYLOAD_INDICES:
                 return True, None
 
-            return False, "payloadIndex deve essere 0, 1 o 2"
+            return False, f"payloadIndex deve essere uno di {PAYLOAD_INDICES}"
 
         except (ValueError, TypeError, OverflowError):
             return False, "payloadIndex deve essere un numero intero valido"
@@ -181,8 +192,8 @@ def validateGlobalParameter(parameter, value):
 # Longitudine: da -180 a 180 gradi.
 def validateCoordinates(lat, lon):
 
-    validLat, errorLat = validateRange(lat, -90, 90, "Latitudine")
-    validLon, errorLon = validateRange(lon, -180, 180, "Longitudine")
+    validLat, errorLat = validateRange(lat, MIN_LAT, MAX_LAT, "Latitudine")
+    validLon, errorLon = validateRange(lon, MIN_LON, MAX_LON, "Longitudine")
 
     return validLat and validLon, errorLat or errorLon
 
@@ -192,8 +203,8 @@ def validateCoordinates(lat, lon):
 def validateNewWaypoint(lat, lon, speed, quote):
 
     validCoordinates, errorCoordinates = validateCoordinates(lat, lon)
-    validSpeed, errorSpeed = validateRange(speed, 0.1, 100, "Velocità")
-    validQuote, errorQuote = validateRange(quote, 0.1, 100, "Quota")
+    validSpeed, errorSpeed = validateRange(speed, MIN_SPEED, MAX_SPEED, "Velocità")
+    validQuote, errorQuote = validateRange(quote, MIN_ALTITUDE, MAX_ALTITUDE, "Quota")
 
     return validCoordinates and validSpeed and validQuote, errorCoordinates or errorSpeed or errorQuote
 
@@ -227,7 +238,7 @@ def validateUpdateWaypoint(lat, lon, waypointindex, waypointnumber):
 def validateUpdateWaypointSpeed(speed, waypointindex, waypointnumber):
 
     validIndex, errorIndex = validateExistingIndex(waypointindex, waypointnumber)
-    validSpeed, errorSpeed = validateRange(speed, 0.1, 100, "Velocità")
+    validSpeed, errorSpeed = validateRange(speed, MIN_SPEED, MAX_SPEED, "Velocità")
 
     return validIndex and validSpeed, errorIndex or errorSpeed
 
@@ -236,7 +247,7 @@ def validateUpdateWaypointSpeed(speed, waypointindex, waypointnumber):
 def validateUpdateWaypointQuote(quote, waypointindex, waypointnumber):
 
     validIndex, errorIndex = validateExistingIndex(waypointindex, waypointnumber)
-    validQuote, errorQuote = validateRange(quote, 0.1, 100, "Quota")
+    validQuote, errorQuote = validateRange(quote, MIN_ALTITUDE, MAX_ALTITUDE, "Quota")
 
     return validIndex and validQuote, errorIndex or errorQuote
 
@@ -281,16 +292,16 @@ def validateFocus(parameters, waypointindex, waypointnumber):
                 return False, f"{key} non può essere un booleano"
 
             if key == "payloadPositionIndex":
-                if float(value) not in {0, 1, 2}:
-                    return False, "payloadPositionIndex deve essere 0, 1 o 2"
+                if float(value) not in PAYLOAD_INDICES:
+                    return False, f"payloadPositionIndex deve essere uno di {PAYLOAD_INDICES}"
 
             elif key == "focusX":
-                if not (0 <= float(value) <= 1):
-                    return False, "focusX deve essere tra 0 e 1"
+                if not (MIN_FOCUS <= float(value) <= MAX_FOCUS):
+                    return False, f"focusX deve essere tra {MIN_FOCUS} e {MAX_FOCUS}"
 
             elif key == "focusY":
-                if not (0 <= float(value) <= 1):
-                    return False, "focusY deve essere tra 0 e 1"
+                if not (MIN_FOCUS <= float(value) <= MAX_FOCUS):
+                    return False, f"focusY deve essere tra {MIN_FOCUS} e {MAX_FOCUS}"
 
             else:
                 return False, f"Parametro sconosciuto: {key}"
@@ -321,12 +332,12 @@ def validatetakePhoto(parameters, waypointindex, waypointnumber):
                 return False, f"{key} non può essere un booleano"
 
             if key == "payloadPositionIndex":
-                if float(value) not in {0, 1, 2}:
-                    return False, "payloadPositionIndex deve essere 0, 1 o 2"
+                if float(value) not in PAYLOAD_INDICES:
+                    return False, f"payloadPositionIndex deve essere uno di {PAYLOAD_INDICES}"
 
             elif key == "fileSuffix":
-                if not isinstance(value, str) or len(value) > 50:
-                    return False, "fileSuffix deve essere una stringa di massimo 50 caratteri"
+                if not isinstance(value, str) or len(value) > MAX_FILE_SUFFIX_LENGTH:
+                    return False, f"fileSuffix deve essere una stringa di massimo {MAX_FILE_SUFFIX_LENGTH} caratteri"
 
             else:
                 return False, f"Parametro sconosciuto: {key}"
@@ -364,8 +375,8 @@ def validategimbalRotate(parameters, waypointindex, waypointnumber):
                 return False, f"{key} non può essere un booleano"
 
             if key == "payloadPositionIndex":
-                if float(value) not in {0, 1, 2}:
-                    return False, "payloadPositionIndex deve essere 0, 1 o 2"
+                if float(value) not in PAYLOAD_INDICES:
+                    return False, f"payloadPositionIndex deve essere uno di {PAYLOAD_INDICES}"
 
             elif key == "gimbalRotateMode":
                 if value != "absoluteAngle":
@@ -377,8 +388,8 @@ def validategimbalRotate(parameters, waypointindex, waypointnumber):
 
             elif key == "gimbalPitchRotateAngle":
                 angle = float(value)
-                if not math.isfinite(angle) or not (-180 <= angle <= 180):
-                    return False, "gimbalPitchRotateAngle deve essere tra -180 e 180"
+                if not math.isfinite(angle) or not (MIN_GIMBAL_ANGLE <= angle <= MAX_GIMBAL_ANGLE):
+                    return False, f"gimbalPitchRotateAngle deve essere tra {MIN_GIMBAL_ANGLE} e {MAX_GIMBAL_ANGLE}"
 
             elif key == "gimbalYawRotateEnable":
                 if float(value) not in {0, 1}:
@@ -386,8 +397,8 @@ def validategimbalRotate(parameters, waypointindex, waypointnumber):
 
             elif key == "gimbalYawRotateAngle":
                 angle = float(value)
-                if not math.isfinite(angle) or not (-180 <= angle <= 180):
-                    return False, "gimbalYawRotateAngle deve essere tra -180 e 180"
+                if not math.isfinite(angle) or not (MIN_GIMBAL_ANGLE <= angle <= MAX_GIMBAL_ANGLE):
+                    return False, f"gimbalYawRotateAngle deve essere tra {MIN_GIMBAL_ANGLE} e {MAX_GIMBAL_ANGLE}"
 
             else:
                 return False, f"Parametro sconosciuto: {key}"
@@ -420,8 +431,8 @@ def validaterotateYaw(parameters, waypointindex, waypointnumber):
             if key == "aircraftHeading":
                 angle = float(value)
 
-                if not math.isfinite(angle) or not (-180 <= angle <= 180):
-                    return False, "aircraftHeading deve essere tra -180 e 180"
+                if not math.isfinite(angle) or not (MIN_AIRCRAFT_HEADING <= angle <= MAX_AIRCRAFT_HEADING):
+                    return False, f"aircraftHeading deve essere tra {MIN_AIRCRAFT_HEADING} e {MAX_AIRCRAFT_HEADING}"
 
             else:
                 return False, f"Parametro sconosciuto: {key}"
@@ -454,8 +465,8 @@ def validatehover(parameters, waypointindex, waypointnumber):
             if key == "hoverTime":
                 time = float(value)
 
-                if not math.isfinite(time) or not (0 < time <= 100000):
-                    return False, "hoverTime deve essere maggiore di 0 e minore o uguale a 100000"
+                if not math.isfinite(time) or not (MIN_HOVER_TIME < time <= MAX_HOVER_TIME):
+                    return False, f"hoverTime deve essere maggiore di {MIN_HOVER_TIME} e minore o uguale a {MAX_HOVER_TIME}"
 
             else:
                 return False, f"Parametro sconosciuto: {key}"
@@ -486,14 +497,14 @@ def validatezoom(parameters, waypointindex, waypointnumber):
                 return False, f"{key} non può essere un booleano"
 
             if key == "payloadPositionIndex":
-                if float(value) not in {0, 1, 2}:
-                    return False, "payloadPositionIndex deve essere 0, 1 o 2"
+                if float(value) not in PAYLOAD_INDICES:
+                    return False, f"payloadPositionIndex deve essere uno di {PAYLOAD_INDICES}"
 
             elif key == "focalLength":
                 focal = float(value)
 
-                if not math.isfinite(focal) or focal <= 0:
-                    return False, "focalLength deve essere un numero finito maggiore di 0"
+                if not math.isfinite(focal) or focal <= MIN_FOCAL_LENGTH:
+                    return False, f"focalLength deve essere un numero finito maggiore di {MIN_FOCAL_LENGTH}"
 
             else:
                 return False, f"Parametro sconosciuto: {key}"
@@ -527,16 +538,16 @@ def validateFocusUpdate(parameter, waypointindex, waypointnumber, parametername,
                 return False, f"{parametername} non può essere un booleano"
 
             if parametername == "payloadPositionIndex":
-                if float(parameter) not in {0, 1, 2}:
-                    return False, "payloadPositionIndex deve essere 0, 1 o 2"
+                if float(parameter) not in PAYLOAD_INDICES:
+                    return False, f"payloadPositionIndex deve essere uno di {PAYLOAD_INDICES}"
 
             elif parametername == "focusX":
-                if not (0 <= float(parameter) <= 1):
-                    return False, "focusX deve essere tra 0 e 1"
+                if not (MIN_FOCUS <= float(parameter) <= MAX_FOCUS):
+                    return False, f"focusX deve essere tra {MIN_FOCUS} e {MAX_FOCUS}"
 
             elif parametername == "focusY":
-                if not (0 <= float(parameter) <= 1):
-                    return False, "focusY deve essere tra 0 e 1"
+                if not (MIN_FOCUS <= float(parameter) <= MAX_FOCUS):
+                    return False, f"focusY deve essere tra {MIN_FOCUS} e {MAX_FOCUS}"
 
             else:
                 return False, f"Parametro sconosciuto: {parametername}"
@@ -562,12 +573,12 @@ def validatetakePhotoUpdate(parameter, waypointindex, waypointnumber, parametern
                 return False, f"{parametername} non può essere un booleano"
 
             if parametername == "payloadPositionIndex":
-                if float(parameter) not in {0, 1, 2}:
-                    return False, "payloadPositionIndex deve essere 0, 1 o 2"
+                if float(parameter) not in PAYLOAD_INDICES:
+                    return False, f"payloadPositionIndex deve essere uno di {PAYLOAD_INDICES}"
 
             elif parametername == "fileSuffix":
-                if not isinstance(parameter, str) or len(parameter) > 50:
-                    return False, "fileSuffix deve essere una stringa di massimo 50 caratteri"
+                if not isinstance(parameter, str) or len(parameter) > MAX_FILE_SUFFIX_LENGTH:
+                    return False, f"fileSuffix deve essere una stringa di massimo {MAX_FILE_SUFFIX_LENGTH} caratteri"
 
             else:
                 return False, f"Parametro sconosciuto: {parametername}"
@@ -593,8 +604,8 @@ def validategimbalRotateUpdate(parameter, waypointindex, waypointnumber, paramet
                 return False, f"{parametername} non può essere un booleano"
 
             if parametername == "payloadPositionIndex":
-                if float(parameter) not in {0, 1, 2}:
-                    return False, "payloadPositionIndex deve essere 0, 1 o 2"
+                if float(parameter) not in PAYLOAD_INDICES:
+                    return False, f"payloadPositionIndex deve essere uno di {PAYLOAD_INDICES}"
 
             elif parametername == "gimbalRotateMode":
                 if parameter != "absoluteAngle":
@@ -606,8 +617,8 @@ def validategimbalRotateUpdate(parameter, waypointindex, waypointnumber, paramet
 
             elif parametername == "gimbalPitchRotateAngle":
                 angle = float(parameter)
-                if not math.isfinite(angle) or not (-180 <= angle <= 180):
-                    return False, "gimbalPitchRotateAngle deve essere tra -180 e 180"
+                if not math.isfinite(angle) or not (MIN_GIMBAL_ANGLE <= angle <= MAX_GIMBAL_ANGLE):
+                    return False, f"gimbalPitchRotateAngle deve essere tra {MIN_GIMBAL_ANGLE} e {MAX_GIMBAL_ANGLE}"
 
             elif parametername == "gimbalYawRotateEnable":
                 if float(parameter) not in {0, 1}:
@@ -615,8 +626,8 @@ def validategimbalRotateUpdate(parameter, waypointindex, waypointnumber, paramet
 
             elif parametername == "gimbalYawRotateAngle":
                 angle = float(parameter)
-                if not math.isfinite(angle) or not (-180 <= angle <= 180):
-                    return False, "gimbalYawRotateAngle deve essere tra -180 e 180"
+                if not math.isfinite(angle) or not (MIN_GIMBAL_ANGLE <= angle <= MAX_GIMBAL_ANGLE):
+                    return False, f"gimbalYawRotateAngle deve essere tra {MIN_GIMBAL_ANGLE} e {MAX_GIMBAL_ANGLE}"
 
             else:
                 return False, f"Parametro sconosciuto: {parametername}"
@@ -644,8 +655,8 @@ def validaterotateYawUpdate(parameter, waypointindex, waypointnumber, parametern
             if parametername == "aircraftHeading":
                 angle = float(parameter)
 
-                if not math.isfinite(angle) or not (-180 <= angle <= 180):
-                    return False, "aircraftHeading deve essere tra -180 e 180"
+                if not math.isfinite(angle) or not (MIN_AIRCRAFT_HEADING <= angle <= MAX_AIRCRAFT_HEADING):
+                    return False, f"aircraftHeading deve essere tra {MIN_AIRCRAFT_HEADING} e {MAX_AIRCRAFT_HEADING}"
 
             else:
                 return False, f"Parametro sconosciuto: {parametername}"
@@ -673,8 +684,8 @@ def validatehoverUpdate(parameter, waypointindex, waypointnumber, parametername,
             if parametername == "hoverTime":
                 time = float(parameter)
 
-                if not math.isfinite(time) or not (0 < time <= 100000):
-                    return False, "hoverTime deve essere maggiore di 0 e minore o uguale a 100000"
+                if not math.isfinite(time) or not (MIN_HOVER_TIME < time <= MAX_HOVER_TIME):
+                    return False, f"hoverTime deve essere maggiore di {MIN_HOVER_TIME} e minore o uguale a {MAX_HOVER_TIME}"
 
             else:
                 return False, f"Parametro sconosciuto: {parametername}"
@@ -700,14 +711,14 @@ def validatezoomUpdate(parameter, waypointindex, waypointnumber, parametername, 
                 return False, f"{parametername} non può essere un booleano"
 
             if parametername == "payloadPositionIndex":
-                if float(parameter) not in {0, 1, 2}:
-                    return False, "payloadPositionIndex deve essere 0, 1 o 2"
+                if float(parameter) not in PAYLOAD_INDICES:
+                    return False, f"payloadPositionIndex deve essere uno di {PAYLOAD_INDICES}"
 
             elif parametername == "focalLength":
                 focal = float(parameter)
 
-                if not math.isfinite(focal) or focal <= 0:
-                    return False, "focalLength deve essere un numero finito maggiore di 0"
+                if not math.isfinite(focal) or focal <= MIN_FOCAL_LENGTH:
+                    return False, f"focalLength deve essere un numero finito maggiore di {MIN_FOCAL_LENGTH}"
 
             else:
                 return False, f"Parametro sconosciuto: {parametername}"

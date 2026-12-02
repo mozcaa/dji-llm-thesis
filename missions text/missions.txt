@@ -1,0 +1,19 @@
+(Media)
+Genera una missione di prova per un drone nei pressi di Perugia, composta da tre waypoint da visitare nell'ordine indicato.
+
+Il drone deve iniziare dalle coordinate 43.10876 di latitudine e 12.38830 di longitudine, a un'altitudine di 20 metri e con una velocità di 3 metri al secondo. Una volta raggiunto questo primo punto, deve rimanere fermo per 5 secondi.
+Successivamente deve raggiungere un secondo punto, situato a latitudine 43.10879 e longitudine 12.38835. Qui deve salire a 30 metri e raddoppiare la velocità rispetto al primo waypoint. Una volta arrivato, deve orientare il gimbal di 30 gradi verso il basso e ruotarlo di 45 gradi verso destra.
+Infine, deve dirigersi verso un terzo punto, situato a latitudine 43.10882 e longitudine 12.38840, tornando alla stessa altitudine e velocità del primo waypoint. Qui deve mettere a fuoco il centro dell'immagine, alle coordinate 0.5 e 0.5, e successivamente scattare una fotografia con suffisso "test".
+Utilizza il payload principale, con indice 0, per tutte le azioni che richiedono una fotocamera. Non aggiungere altri waypoint o azioni. 
+
+
+
+
+
+(Media-Difficile)
+Genera una missione di prova per un drone nei pressi di Perugia, composta da quattro waypoint da visitare nell'ordine indicato.
+Il drone parte dalle coordinate 43.10876 di latitudine e 12.38830 di longitudine, a un'altitudine di 20 metri e con una velocità di 4 metri al secondo. Una volta raggiunto questo punto, deve rimanere fermo per 5 secondi e poi scattare una fotografia con suffisso "start".
+Successivamente raggiunge le coordinate 43.10880 di latitudine e 12.38836 di longitudine. Qui deve volare a una quota doppia rispetto al primo punto, mantenendo la stessa velocità, e ruotare il drone di 90 gradi.
+Il terzo punto si trova a latitudine 43.10885 e longitudine 12.38842. Qui la quota deve essere 10 metri inferiore a quella del secondo punto, mentre la velocità deve aumentare del 50% rispetto a quella iniziale. Il drone deve ruotare il gimbal di 20 gradi verso il basso e 45 gradi verso destra, quindi mettere a fuoco il centro dell'immagine.
+Infine raggiunge le coordinate 43.10890 di latitudine e 12.38848, tornando alla quota e alla velocità iniziali. Una volta arrivato, deve rimanere fermo per 8 secondi.
+Utilizza il payload principale, con indice 0, per tutte le azioni che richiedono una fotocamera. Non aggiungere altri waypoint o azioni. 

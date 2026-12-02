@@ -87,12 +87,23 @@
 - Implementata la route Flask /AInfo per ricevere prompt e pipeline, generare una missione e aggiornare lo stato del backend.
 - Integrata e testata con successo la pipeline JSON nel planner web: la missione generata dall'LLM viene convertita in un oggetto Mission e visualizzata direttamente sulla mappa.
 
+- 01/12/2026
+- Proseguita l'integrazione e la sperimentazione della pipeline XML intermedia.
+- Implementata la validazione strutturale dell'XML tramite XSD, affiancata da controlli su coordinate, quota, velocità e parametri delle azioni.
+- Migliorata la propagazione degli errori dalle pipeline al backend Flask e al frontend.
+- Migliorato il frontend bloccando ogni input durante la generazione
+
+- 02/12/2026
+- Integrata la terza pipeline.
+- Aggiunti controlli sui numeri non finiti (NaN e Infinity) durante il parsing JSON, verificati i controlli numerici già presenti nella pipeline XML intermedia.
+- Creato config.py per centralizzare i limiti numerici, i vincoli delle azioni e i parametri di configurazione DJI.
+- Aggiornati llm_pipeline.py, validator.py e prompt.py per utilizzare le costanti condivise.
+- Da ora gli errori di generazione appariranno sulla console,, non tramite alert.
+
+
 ### Next steps
 
-- Aggiungere un indicatore di caricamento durante la generazione tramite Ollama, disabilitando temporaneamente il pulsante.
-- Integrare la seconda pipeline (XML intermedio) nel planner.
-- Integrare la terza pipeline (WPML completo), convertendo il risultato in un oggetto Mission visualizzabile.
-- Completare la validazione dei valori e dei parametri generati tramite validator.py.
+- Completare la validazione dei valori e dei parametri generati.
 - Verificare Undo/Redo, modifica dei waypoint ed esportazione KMZ dopo la generazione IA.
 - Implementare metriche automatiche per valutare la fedeltà delle missioni alle richieste.
 - Ripetere i test su missioni di diversa complessità e confrontare modelli più piccoli.

@@ -1026,8 +1026,8 @@ function generateMission(prompt, pipeline) {
             renderMissionToMap(data.mission); // Se Flask restituisce la missione, la visualizza direttamente.
         })
         .catch((error) => {
-            console.error('Error generating mission:', error);
-            alert(error.message);
+            console.error('Error generating mission:', error); //error.message viene passato dal server con l'errore preciso e viene stampato
+            alert("❌ERROR IN THE GENERATION, CHECK THE CONSOLE");
         })
         .finally(() => {
             // Ripristina sempre l'interfaccia.

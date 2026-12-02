@@ -1,3 +1,4 @@
+
 import json
 import math
 import zipfile
@@ -27,39 +28,45 @@ NSMAP = {None: KML_NS, "wpml": WPML_NS}
 
 # Valori di configurazione di prova:
 # verificare con il drone/payload reale.
-DRONE_ENUM = 60
-PAYLOAD_ENUM = 42
-PAYLOAD_INDEX = 0
-RTH_HEIGHT = 30
-TAKEOFF_SECURITY_HEIGHT = 30
+from config import (
+    DRONE_ENUM, PAYLOAD_ENUM, PAYLOAD_INDEX,
+    RTH_HEIGHT, TAKEOFF_SECURITY_HEIGHT,
+    MIN_LAT, MAX_LAT, MIN_LON, MAX_LON,
+    MIN_ALTITUDE, MIN_SPEED,
+    MIN_FOCUS, MAX_FOCUS,
+    MIN_GIMBAL_ANGLE, MAX_GIMBAL_ANGLE,
+    MIN_HOVER_TIME, MAX_HOVER_TIME,
+    PAYLOAD_INDICES, MAX_FILE_SUFFIX_LENGTH,
+    MAX_SPEED, MAX_ALTITUDE
+)
 
 ACTION_SCHEMAS = { #Definito fuori dalla funzione json perchè ci torna utile anche per la pipeline XML
     "takePhoto": {
-        "payloadPositionIndex": {"type": "integer", "enum": [0, 1, 2]},
-        "fileSuffix": {"type": "string", "maxLength": 50},
+        "payloadPositionIndex": {"type": "integer", "enum": PAYLOAD_INDICES},
+        "fileSuffix": {"type": "string", "maxLength": MAX_FILE_SUFFIX_LENGTH},
     },
 
     "focus": {
-        "payloadPositionIndex": {"type": "integer", "enum": [0, 1, 2]},
-        "focusX": {"type": "number", "minimum": 0, "maximum": 1},
-        "focusY": {"type": "number", "minimum": 0, "maximum": 1},
+        "payloadPositionIndex": {"type": "integer", "enum": PAYLOAD_INDICES},
+        "focusX": {"type": "number", "minimum": MIN_FOCUS, "maximum": MAX_FOCUS},
+        "focusY": {"type": "number", "minimum": MIN_FOCUS, "maximum": MAX_FOCUS},
     },
 
     "zoom": {
-        "payloadPositionIndex": {"type": "integer", "enum": [0, 1, 2]},
+        "payloadPositionIndex": {"type": "integer", "enum": PAYLOAD_INDICES},
         "focalLength": {"type": "number", "exclusiveMinimum": 0},
     },
 
     "gimbalRotate": {
-        "payloadPositionIndex": {"type": "integer", "enum": [0, 1, 2]},
+        "payloadPositionIndex": {"type": "integer", "enum": PAYLOAD_INDICES},
         "gimbalRotateMode": {"type": "string", "enum": ["absoluteAngle"]},
         "gimbalPitchRotateEnable": {"type": "integer", "enum": [0, 1]},
         "gimbalPitchRotateAngle": {
-            "type": "number", "minimum": -180, "maximum": 180
+            "type": "number", "minimum": MIN_GIMBAL_ANGLE, "maximum": MAX_GIMBAL_ANGLE
         },
         "gimbalYawRotateEnable": {"type": "integer", "enum": [0, 1]},
         "gimbalYawRotateAngle": {
-            "type": "number", "minimum": -180, "maximum": 180
+            "type": "number", "minimum": MIN_GIMBAL_ANGLE, "maximum": MAX_GIMBAL_ANGLE
         },
     },
 
@@ -72,8 +79,8 @@ ACTION_SCHEMAS = { #Definito fuori dalla funzione json perchè ci torna utile an
     "hover": {
         "hoverTime": {
             "type": "number",
-            "exclusiveMinimum": 0,
-            "maximum": 100000,
+            "exclusiveMinimum": MIN_HOVER_TIME,
+            "maximum": MAX_HOVER_TIME,
         },
     },
 }
@@ -154,13 +161,21 @@ def interroga_llama(prompt, schema=None):
 
 def jsonpipeline(prompt):
 
+ def numero_finito_json(testo): #passato a jsonload per rifiutare NaN e infinito
+    numero = float(testo)
+
+    if not math.isfinite(numero):
+        raise ValueError(f"Numero non finito: {testo}")
+
+    return numero
+
 #Schema della missione JSON: payload e almeno un waypoint, ciascuno con le azioni.
  MISSION_SCHEMA_JSON = {
     "type": "object",
     "properties": {
         "payloadIndex": {
             "type": "integer",
-            "enum": [0, 1, 2],
+            "enum": PAYLOAD_INDICES,
         },
 
         "waypoints": {
@@ -172,24 +187,26 @@ def jsonpipeline(prompt):
                 "properties": {
                     "lat": {
                         "type": "number",
-                        "minimum": -90,
-                        "maximum": 90,
+                        "minimum": MIN_LAT,
+                        "maximum": MAX_LAT,
                     },
 
                     "lon": {
                         "type": "number",
-                        "minimum": -180,
-                        "maximum": 180,
+                        "minimum": MIN_LON,
+                        "maximum": MAX_LON,
                     },
 
                     "quote": {
                         "type": "number",
-                        "minimum": 0.1,
+                        "minimum": MIN_ALTITUDE,
+                        "maximum": MAX_ALTITUDE,
                     },
 
                     "speed": {
                         "type": "number",
-                        "minimum": 0.1,
+                        "minimum": MIN_SPEED,
+                        "maximum": MAX_SPEED,
                     },
 
                     "actions": {
@@ -214,13 +231,17 @@ def jsonpipeline(prompt):
      
  json_generato = interroga_llama(prompt, MISSION_SCHEMA_JSON)
 
- mission_data = json.loads(json_generato)  #Trasforma la stringa JSON in dizionari/liste Python.
+ mission_data = json.loads(json_generato, parse_float=numero_finito_json, parse_constant=numero_finito_json)  #Trasforma la stringa JSON in dizionari/liste Python.
 
  try:
     validate(instance=mission_data, schema=MISSION_SCHEMA_JSON)
 
  except ValidationError as errore:
-    raise ValueError(f"Schema JSON non valido: {errore.message}") from errore
+    percorso = ".".join(str(x) for x in errore.absolute_path)
+
+    raise ValueError(
+        f"Schema JSON non valido in {percorso}: {errore.message}"
+    ) from errore
 
  mission_json = mission_from_dict(mission_data)  #Ricostruisce l'oggetto Mission usato dal progetto.
  return mission_json
@@ -228,6 +249,70 @@ def jsonpipeline(prompt):
 
 
 
+#========================================================================================================================================
+#PIPELINE XML AND WPML (funzionano similmente)
+#========================================================================================================================================
+
+#Funzione comune a entrambe le seguenti pipeline una volta creato wayline come root
+# kml_root è wayline.wpml in potenza, non è un kmz compresso ma possiamo riciclare def kmz_to_mission del parser per ottenere un oggetto missione, basta solo il waylines per ottenere un oggetto missione
+def wpml_to_mission(waylines):
+
+    root = waylines
+
+    namespaces = {
+        "kml": "http://www.opengis.net/kml/2.2",   # Prefisso usato per cercare gli elementi KML con XPath.
+        "wpml": "http://www.dji.com/wpmz/1.0.3"    # Prefisso usato per gli elementi WPML.
+    }
+
+    mission_from_wpml = create_empty_mission()  # Crea una Mission senza waypoint.
+
+    mission_config = root.xpath("//wpml:missionConfig", namespaces=namespaces)[0]  # Cerca missionConfig nell'intero documento e prende il primo risultato.
+
+    mission_from_wpml.payload_index = int(
+        mission_config.xpath(
+            "wpml:payloadInfo/wpml:payloadPositionIndex/text()",
+            namespaces=namespaces
+        )[0]
+    )                                 # Ricava la posizione del payload dalla configurazione.
+
+    waypoints = root.xpath("//kml:Placemark", namespaces=namespaces)  # Recupera tutti i waypoint presenti nel documento.
+
+    for waypoint in waypoints:
+        coordinates = waypoint.xpath("kml:Point/kml:coordinates/text()", namespaces=namespaces)[0]  # Legge le coordinate del Placemark corrente.
+
+        quote = float(waypoint.xpath("wpml:executeHeight/text()", namespaces=namespaces)[0])  # Recupera la quota specifica del waypoint.
+
+        speed = float(waypoint.xpath("wpml:waypointSpeed/text()", namespaces=namespaces)[0])  # Recupera la velocità verso il waypoint successivo.
+
+        lat = float(coordinates.split(",")[1])  # Secondo valore delle coordinate KML.
+        lon = float(coordinates.split(",")[0])  # Primo valore delle coordinate KML.
+
+        wp = Waypoint(lat, lon, speed, quote)  # Ricostruisce l'oggetto Waypoint.
+
+        actions = waypoint.xpath(".//wpml:action", namespaces=namespaces)  # Cerca le azioni all'interno del waypoint corrente.
+
+        for action in actions:
+            actuator_func = action.xpath("wpml:actionActuatorFunc/text()", namespaces=namespaces)[0]  # Legge il tipo di azione, ad esempio hover o takePhoto.
+
+            actuator_params = action.xpath("wpml:actionActuatorFuncParam", namespaces=namespaces)  # Recupera gli elementi contenenti i parametri dell'azione.
+
+            params = {}               # Dizionario dei parametri che verranno ricostruiti.
+
+            for actuator_param in actuator_params:
+                for child in actuator_param:
+                    tag_name = child.tag.split('}')[1]  # Rimuove il namespace dal nome XML.
+
+                    if tag_name in ACTIONS[actuator_func]["parameters"]:  # Controlla se il parametro è supportato.
+                        tag_value = child.text         # Recupera il contenuto testuale dell'elemento.
+                        params[tag_name] = tag_value   # Associa nome e valore nel dizionario.
+
+            action_obj = Action(action_type=actuator_func, **params)  # Ricostruisce l'azione espandendo il dizionario dei parametri.
+
+            wp.add_action(action_obj)  # Associa l'azione al waypoint corrente.
+
+        mission_from_wpml.add_waypoint(wp)       # Aggiunge il waypoint e aggiorna gli identificativi.
+
+    return mission_from_wpml
 
 
 
@@ -354,7 +439,14 @@ def xmlpipeline(prompt):
 
     # Riutilizza il JSON Schema per controllare valori, intervalli e campi obbligatori
     # anche nella pipeline XML (lo XSD, da solo, non verifica questi parametri).
-    validate(instance=azione, schema={"oneOf": action_variants})
+    try:
+      validate(instance=azione, schema={"oneOf": action_variants})
+
+    except ValidationError as errore:
+     percorso = ".".join(str(x) for x in errore.absolute_path)
+     raise ValueError(
+        f"Non valid action {percorso}: {errore.message}"
+     ) from errore
 
     return azione
 
@@ -368,8 +460,6 @@ def xmlpipeline(prompt):
     if( xml_generato.startswith("```")):
      xml_generato= xml_generato.split("\n",1)[1]
      xml_generato = xml_generato.rsplit("```",1)[0]
-
-
 
     # Disabilita entità esterne e accesso alla rete durante la lettura dell'XML.
     parser = etree.XMLParser(resolve_entities=False, no_network=True)
@@ -417,10 +507,10 @@ def xmlpipeline(prompt):
 
         speed = numero_finito((figli[2].text or "").strip())
 
-        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        if not (MIN_LAT <= lat <= MAX_LAT and MIN_LON <= lon <= MAX_LON):
             raise ValueError("Coordinate fuori intervallo")
 
-        if quota < 0.1 or speed < 0.1:
+        if quota < MIN_ALTITUDE or speed < MIN_SPEED:
             raise ValueError("Quota e velocita' devono essere >= 0.1")
 
         # Legge e valida ogni azione del waypoint usando la funzione precedente.
@@ -548,66 +638,6 @@ def xmlpipeline(prompt):
 
     return kml_root
 
- # kml_root è wayline.wpml in potenza, non è un kmz compresso ma possiamo riciclare def kmz_to_mission del parser per ottenere un oggetto missione, basta solo il waylines per ottenere un oggetto missione
- def wpml_to_mission(waylines):
-
-    root = waylines
-
-    namespaces = {
-        "kml": "http://www.opengis.net/kml/2.2",   # Prefisso usato per cercare gli elementi KML con XPath.
-        "wpml": "http://www.dji.com/wpmz/1.0.3"    # Prefisso usato per gli elementi WPML.
-    }
-
-    mission_xml = create_empty_mission()  # Crea una Mission senza waypoint.
-
-    mission_config = root.xpath("//wpml:missionConfig", namespaces=namespaces)[0]  # Cerca missionConfig nell'intero documento e prende il primo risultato.
-
-    mission_xml.payload_index = int(
-        mission_config.xpath(
-            "wpml:payloadInfo/wpml:payloadPositionIndex/text()",
-            namespaces=namespaces
-        )[0]
-    )                                 # Ricava la posizione del payload dalla configurazione.
-
-    waypoints = root.xpath("//kml:Placemark", namespaces=namespaces)  # Recupera tutti i waypoint presenti nel documento.
-
-    for waypoint in waypoints:
-        coordinates = waypoint.xpath("kml:Point/kml:coordinates/text()", namespaces=namespaces)[0]  # Legge le coordinate del Placemark corrente.
-
-        quote = float(waypoint.xpath("wpml:executeHeight/text()", namespaces=namespaces)[0])  # Recupera la quota specifica del waypoint.
-
-        speed = float(waypoint.xpath("wpml:waypointSpeed/text()", namespaces=namespaces)[0])  # Recupera la velocità verso il waypoint successivo.
-
-        lat = float(coordinates.split(",")[1])  # Secondo valore delle coordinate KML.
-        lon = float(coordinates.split(",")[0])  # Primo valore delle coordinate KML.
-
-        wp = Waypoint(lat, lon, speed, quote)  # Ricostruisce l'oggetto Waypoint.
-
-        actions = waypoint.xpath(".//wpml:action", namespaces=namespaces)  # Cerca le azioni all'interno del waypoint corrente.
-
-        for action in actions:
-            actuator_func = action.xpath("wpml:actionActuatorFunc/text()", namespaces=namespaces)[0]  # Legge il tipo di azione, ad esempio hover o takePhoto.
-
-            actuator_params = action.xpath("wpml:actionActuatorFuncParam", namespaces=namespaces)  # Recupera gli elementi contenenti i parametri dell'azione.
-
-            params = {}               # Dizionario dei parametri che verranno ricostruiti.
-
-            for actuator_param in actuator_params:
-                for child in actuator_param:
-                    tag_name = child.tag.split('}')[1]  # Rimuove il namespace dal nome XML.
-
-                    if tag_name in ACTIONS[actuator_func]["parameters"]:  # Controlla se il parametro è supportato.
-                        tag_value = child.text         # Recupera il contenuto testuale dell'elemento.
-                        params[tag_name] = tag_value   # Associa nome e valore nel dizionario.
-
-            action_obj = Action(action_type=actuator_func, **params)  # Ricostruisce l'azione espandendo il dizionario dei parametri.
-
-            wp.add_action(action_obj)  # Associa l'azione al waypoint corrente.
-
-        mission_xml.add_waypoint(wp)       # Aggiunge il waypoint e aggiorna gli identificativi.
-
-    return mission_xml
-
 
  # Prima abbiamo definito le funzioni, ora le usiamo effettivamente
  prompt_completo = (
@@ -630,11 +660,245 @@ def xmlpipeline(prompt):
 
 
 
+
+
+#========================================================================================================================================
+#PIPELINE WPML
+#========================================================================================================================================
+
+
+def wpmlpipeline(prompt):
+
+# Queste istruzioni spiegano al modello quali tag usare e gli mostrano un esempio.
+# Le due variabili nella f-string inseriscono gli URI dei namespace.
+
+ def valida_wpml(wpml_generato):
+    isok = True
+    problem=""
+
+    try:
+        root = etree.fromstring(
+            wpml_generato.encode("utf-8"),
+            etree.XMLParser(resolve_entities=False, no_network=True)
+        )
+
+    except etree.XMLSyntaxError as errore:
+      
+      raise errore
+
+
+    # Radice
+    if root.tag != f"{{{KML_NS}}}kml":
+        problem += "Radice kml non valida; "
+        isok = False
+
+    # Document
+    document = root.find(f"{{{KML_NS}}}Document")
+
+    if document is None:
+        problem = problem + (" Document mancante ")
+        isok = False
+
+    else:
+        # missionConfig
+        mission_config = document.find(f"{{{WPML_NS}}}missionConfig")
+
+        if mission_config is None:
+            problem = problem +("missionConfig mancante")
+            isok = False
+
+        else:
+            for campo in (
+                "globalRTHHeight",
+                "flyToWaylineMode",
+                "finishAction",
+                "exitOnRCLost",
+                "executeRCLostAction",
+                "takeOffSecurityHeight",
+                "globalTransitionalSpeed"
+            ):
+                if mission_config.find(f"{{{WPML_NS}}}{campo}") is None:
+                    problem = problem +(f"missionConfig: {campo} mancante")
+                    isok = False
+
+            # droneInfo
+            drone_info = mission_config.find(f"{{{WPML_NS}}}droneInfo")
+
+            if drone_info is None:
+                problem = problem +("droneInfo mancante")
+                isok = False
+            elif drone_info.find(f"{{{WPML_NS}}}droneEnumValue") is None:
+                problem = problem +("droneEnumValue mancante")
+                isok = False
+
+            # payloadInfo
+            payload_info = mission_config.find(f"{{{WPML_NS}}}payloadInfo")
+
+            if payload_info is None:
+                problem = problem +("payloadInfo mancante")
+                isok = False
+            else:
+                for campo in ("payloadEnumValue", "payloadPositionIndex"):
+                    if payload_info.find(f"{{{WPML_NS}}}{campo}") is None:
+                        problem = problem +(f"payloadInfo: {campo} mancante")
+                        isok = False
+
+        # Folder
+        folder = document.find(f"{{{KML_NS}}}Folder")
+
+        if folder is None:
+            problem = problem +("Folder mancante")
+            isok = False
+
+        else:
+            for campo in (
+                "templateId",
+                "executeHeightMode",
+                "waylineId",
+                "distance",
+                "duration",
+                "autoFlightSpeed"
+            ):
+                if folder.find(f"{{{WPML_NS}}}{campo}") is None:
+                    problem = problem +(f"Folder: {campo} mancante")
+                    isok = False
+
+            # Waypoint
+            placemarks = folder.findall(f"{{{KML_NS}}}Placemark")
+
+            if len(placemarks) == 0:
+                problem = problem +("Nessun waypoint presente")
+                isok = False
+
+            for i, wp in enumerate(placemarks):
+
+                # Point e coordinates
+                point = wp.find(f"{{{KML_NS}}}Point")
+
+                if point is None:
+                    problem = problem +(f"WP{i}: Point mancante")
+                    isok = False
+                elif point.find(f"{{{KML_NS}}}coordinates") is None:
+                    problem = problem +(f"WP{i}: coordinates mancante")
+                    isok = False
+
+                # Campi principali del waypoint
+                for campo in (
+                    "index",
+                    "executeHeight",
+                    "waypointSpeed",
+                    "useStraightLine"
+                ):
+                    if wp.find(f"{{{WPML_NS}}}{campo}") is None:
+                        problem = problem +(f"WP{i}: {campo} mancante")
+                        isok = False
+
+                # Heading
+                heading = wp.find(f"{{{WPML_NS}}}waypointHeadingParam")
+
+                if heading is None:
+                    problem = problem +(f"WP{i}: waypointHeadingParam mancante")
+                    isok = False
+                elif heading.find(f"{{{WPML_NS}}}waypointHeadingMode") is None:
+                    problem = problem +(f"WP{i}: waypointHeadingMode mancante")
+                    isok = False
+
+                # Turn
+                turn = wp.find(f"{{{WPML_NS}}}waypointTurnParam")
+
+                if turn is None:
+                    problem = problem +(f"WP{i}: waypointTurnParam mancante")
+                    isok = False
+                else:
+                    for campo in ("waypointTurnMode", "waypointTurnDampingDist"):
+                        if turn.find(f"{{{WPML_NS}}}{campo}") is None:
+                            problem = problem +(f"WP{i}: {campo} mancante")
+                            isok = False
+
+                # actionGroup è facoltativo
+                gruppi = wp.findall(f"{{{WPML_NS}}}actionGroup")
+
+                if len(gruppi) > 1:
+                    problem = problem +(f"WP{i}: più actionGroup presenti")
+                    isok = False
+
+                for gruppo in gruppi:
+
+                    for campo in (
+                        "actionGroupId",
+                        "actionGroupStartIndex",
+                        "actionGroupEndIndex",
+                        "actionGroupMode"
+                    ):
+                        if gruppo.find(f"{{{WPML_NS}}}{campo}") is None:
+                            problem = problem +(f"WP{i}: {campo} mancante")
+                            isok = False
+
+                    trigger = gruppo.find(f"{{{WPML_NS}}}actionTrigger")
+
+                    if trigger is None:
+                        problem = problem +(f"WP{i}: actionTrigger mancante")
+                        isok = False
+                    elif trigger.find(f"{{{WPML_NS}}}actionTriggerType") is None:
+                        problem = problem +(f"WP{i}: actionTriggerType mancante")
+                        isok = False
+
+                    azioni = gruppo.findall(f"{{{WPML_NS}}}action")
+
+                    if len(azioni) == 0:
+                        problem = problem +(f"WP{i}: actionGroup senza azioni")
+                        isok = False
+
+                    for j, azione in enumerate(azioni):
+                        for campo in (
+                            "actionId",
+                            "actionActuatorFunc",
+                            "actionActuatorFuncParam"
+                        ):
+                            if azione.find(f"{{{WPML_NS}}}{campo}") is None:
+                                problem = problem +(f"WP{i}, azione {j}: {campo} mancante")
+                                isok = False
+
+    # Risultato finale
+    if isok:
+        return root
+    else:
+     raise etree.DocumentInvalid (problem)
+#Fine funzione
+    
+ prompt_completo = (
+    get_prompt_wpml(KML_NS, WPML_NS)
+    + "\nNOW FOLLOWS THE MISSION INFORMATION TO BE GENERATED:\n"
+    + prompt
+ )     
+
+ wpml_generato = interroga_llama(prompt_completo)
+ wpml_generato = wpml_generato.strip()
+
+ if( wpml_generato.startswith("```")):
+     wpml_generato= wpml_generato.split("\n",1)[1]
+
+ if( wpml_generato.endswith("```")):
+     wpml_generato = wpml_generato.rsplit("```",1)[0]
+
+ wpml_generato = wpml_generato.strip()
+
+ wpml_testato = valida_wpml(wpml_generato) #returna la di waylines root
+ mission_wpml= wpml_to_mission(wpml_testato)
+
+ return mission_wpml
+ 
+
+
+
+
 def avviopipelines(prompt, pipeline):
  
     if(pipeline=="json"):
        return jsonpipeline(prompt)
     elif(pipeline=="XML"):
        return xmlpipeline(prompt)
+    elif(pipeline=="WPML"):
+       return wpmlpipeline(prompt)
     else:
       raise ValueError("Pipeline non disponibile")
