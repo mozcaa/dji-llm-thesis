@@ -666,45 +666,63 @@ def xmlpipeline(prompt):
 #PIPELINE WPML
 #========================================================================================================================================
 
+valori_attesi = { #servono quando ci sono i for nella validazione strutturale, nella funzione valida_wpml 
+    # MissionConfig
+    "globalRTHHeight": RTH_HEIGHT,
+    "flyToWaylineMode": "safely",
+    "finishAction": "goHome",
+    "exitOnRCLost": "executeLostAction",
+    "executeRCLostAction": "hover",
+    "takeOffSecurityHeight": TAKEOFF_SECURITY_HEIGHT,
+
+    # Drone and payload
+    "droneEnumValue": DRONE_ENUM,
+    "payloadEnumValue": PAYLOAD_ENUM,
+
+    # Folder
+    "templateId": 0,
+    "executeHeightMode": "relativeToStartPoint",
+    "waylineId": 0
+}
+
 
 def wpmlpipeline(prompt):
 
-# Queste istruzioni spiegano al modello quali tag usare e gli mostrano un esempio.
-# Le due variabili nella f-string inseriscono gli URI dei namespace.
+ # Queste istruzioni spiegano al modello quali tag usare e gli mostrano un esempio.
+ # Le due variabili nella f-string inseriscono gli URI dei namespace.
+
 
  def valida_wpml(wpml_generato):
     isok = True
-    problem=""
+    problem = ""
 
-    try:
-        root = etree.fromstring(
-            wpml_generato.encode("utf-8"),
-            etree.XMLParser(resolve_entities=False, no_network=True)
-        )
+    #Memorizzano le due velocità globali e quella del primo waypoint per il controllo finale di coerenza.
+    global_speed = None
+    auto_speed = None
+    first_speed = None
 
-    except etree.XMLSyntaxError as errore:
-      
-      raise errore
+    #Converte la stringa generata dall'LLM in un albero XML.
+    #In caso di sintassi XML non valida viene sollevata una XMLSyntaxError.
+    root = etree.fromstring(wpml_generato.encode("utf-8"), etree.XMLParser(resolve_entities=False, no_network=True))
 
-
-    # Radice
+    #Radice
     if root.tag != f"{{{KML_NS}}}kml":
-        problem += "Radice kml non valida; "
+        problem += "Invalid kml root; "
         isok = False
 
-    # Document
+    #Document
     document = root.find(f"{{{KML_NS}}}Document")
 
     if document is None:
-        problem = problem + (" Document mancante ")
+        problem += "Document missing; "
         isok = False
 
     else:
-        # missionConfig
+        #missionConfig contiene i parametri generali della missione.
         mission_config = document.find(f"{{{WPML_NS}}}missionConfig")
 
         if mission_config is None:
-            problem = problem +("missionConfig mancante")
+            problem += "missionConfig missing; "
             isok = False
 
         else:
@@ -717,37 +735,101 @@ def wpmlpipeline(prompt):
                 "takeOffSecurityHeight",
                 "globalTransitionalSpeed"
             ):
-                if mission_config.find(f"{{{WPML_NS}}}{campo}") is None:
-                    problem = problem +(f"missionConfig: {campo} mancante")
-                    isok = False
+                try:
+                    #campo è il nome del tag da cercare, element è il corrispondente elemento XML.
+                    element = mission_config.find(f"{{{WPML_NS}}}{campo}")
 
-            # droneInfo
+                    if element is None:
+                        problem += f"missionConfig: {campo} missing; "
+                        isok = False
+
+                    #Se il campo ha un valore fisso, lo confronta con quello definito nel dizionario.
+                    elif campo in valori_attesi:
+                        expected_value = valori_attesi[campo]
+                        ai_value = (element.text or "").strip()
+
+                        #Converte il valore generato in un numero soltanto se il valore atteso è numerico.
+                        if isinstance(expected_value, (float, int)):
+                            ai_value = float(ai_value)
+
+                        if expected_value != ai_value:
+                            problem += f"Invalid value for {campo}, generated value: {element.text}, expected value: {expected_value}; "
+                            isok = False
+
+                    #La velocità di trasferimento non è fissa, quindi ne controlla l'intervallo.
+                    elif campo == "globalTransitionalSpeed":
+                        ai_value = float((element.text or "").strip())
+                        if not math.isfinite(ai_value) or not (MIN_SPEED <= ai_value <= MAX_SPEED):
+                            isok = False
+                            problem += f"Invalid value for {campo}, generated value: {element.text}, expected range: [{MIN_SPEED}, {MAX_SPEED}]; "
+                        else:
+                            #Salva la velocità valida per confrontarla successivamente con quella di WP0.
+                            global_speed = ai_value
+
+                #Gestisce eventuali conversioni numeriche non riuscite senza interrompere il ciclo.
+                except ValueError:
+                    isok = False
+                    problem += f"Invalid value for {campo}, incorrect data type; "
+
+            #droneInfo contiene le informazioni relative al modello del drone.
             drone_info = mission_config.find(f"{{{WPML_NS}}}droneInfo")
 
             if drone_info is None:
-                problem = problem +("droneInfo mancante")
+                problem += "droneInfo missing; "
                 isok = False
-            elif drone_info.find(f"{{{WPML_NS}}}droneEnumValue") is None:
-                problem = problem +("droneEnumValue mancante")
-                isok = False
+            else:
+                element = drone_info.find(f"{{{WPML_NS}}}droneEnumValue")
+                if element is None:
+                    problem += "droneEnumValue missing; "
+                    isok = False
+                else:
+                    ai_value = (element.text or "").strip()
+                    try:
+                        #L'identificativo del drone deve essere un intero uguale a quello in config.py.
+                        if int(ai_value) != DRONE_ENUM:
+                            isok = False
+                            problem += f"Invalid value for droneEnumValue, generated value: {element.text}, expected value: {DRONE_ENUM}; "
+                    except ValueError:
+                        isok = False
+                        problem += "Invalid value for droneEnumValue, expected an integer; "
 
-            # payloadInfo
+            #payloadInfo contiene il modello del payload e la sua posizione sul drone.
             payload_info = mission_config.find(f"{{{WPML_NS}}}payloadInfo")
 
             if payload_info is None:
-                problem = problem +("payloadInfo mancante")
+                problem += "payloadInfo missing; "
                 isok = False
             else:
                 for campo in ("payloadEnumValue", "payloadPositionIndex"):
-                    if payload_info.find(f"{{{WPML_NS}}}{campo}") is None:
-                        problem = problem +(f"payloadInfo: {campo} mancante")
-                        isok = False
+                    try:
+                        element = payload_info.find(f"{{{WPML_NS}}}{campo}")
 
-        # Folder
+                        if element is None:
+                            problem += f"payloadInfo: {campo} missing; "
+                            isok = False
+                        else:
+                            #Entrambi i campi devono contenere valori interi.
+                            ai_value = int((element.text or "").strip())
+
+                            #Il modello del payload è fisso nel nostro progetto.
+                            if campo == "payloadEnumValue":
+                                if ai_value != PAYLOAD_ENUM:
+                                    isok = False
+                                    problem += f"Invalid value for {campo}, generated value: {element.text}, expected value: {PAYLOAD_ENUM}; "
+                            else:
+                                #La posizione del payload può invece assumere uno dei valori ammessi.
+                                if ai_value not in PAYLOAD_INDICES:
+                                    isok = False
+                                    problem += f"Invalid value for {campo}, generated value: {element.text}, allowed values: {PAYLOAD_INDICES}; "
+                    except ValueError:
+                        isok = False
+                        problem += f"Invalid value for {campo}, expected an integer; "
+
+        #Folder contiene i parametri della traiettoria e tutti i waypoint.
         folder = document.find(f"{{{KML_NS}}}Folder")
 
         if folder is None:
-            problem = problem +("Folder mancante")
+            problem += "Folder missing; "
             isok = False
 
         else:
@@ -759,112 +841,413 @@ def wpmlpipeline(prompt):
                 "duration",
                 "autoFlightSpeed"
             ):
-                if folder.find(f"{{{WPML_NS}}}{campo}") is None:
-                    problem = problem +(f"Folder: {campo} mancante")
-                    isok = False
+                try:
+                    element = folder.find(f"{{{WPML_NS}}}{campo}")
 
-            # Waypoint
+                    if element is None:
+                        problem += f"Folder: {campo} missing; "
+                        isok = False
+
+                    #Controlla i parametri fissi della traiettoria attraverso valori_attesi.
+                    elif campo in valori_attesi:
+                        expected_value = valori_attesi[campo]
+                        ai_value = (element.text or "").strip()
+
+                        #Gli identificativi devono essere interi, mentre gli altri valori numerici possono essere float.
+                        if campo in ("templateId", "waylineId"):
+                            ai_value = int(ai_value)
+                        elif isinstance(expected_value, (float, int)):
+                            ai_value = float(ai_value)
+
+                        if expected_value != ai_value:
+                            problem += f"Invalid value for {campo}, generated value: {element.text}, expected value: {expected_value}; "
+                            isok = False
+
+                    #Distanza e durata possono essere zero, ma non negative o infinite.
+                    #Non viene verificata l'effettiva correttezza del calcolo effettuato dall'LLM.
+                    elif campo in ("distance", "duration"):
+                        ai_value = float((element.text or "").strip())
+                        if not math.isfinite(ai_value) or ai_value < 0:
+                            isok = False
+                            problem += f"Invalid value for {campo}, generated value: {element.text}, expected a finite non-negative number; "
+
+                    #Controlla la velocità globale di riferimento della traiettoria.
+                    elif campo == "autoFlightSpeed":
+                        ai_value = float((element.text or "").strip())
+                        if not math.isfinite(ai_value) or not (MIN_SPEED <= ai_value <= MAX_SPEED):
+                            isok = False
+                            problem += f"Invalid value for {campo}, generated value: {element.text}, expected range: [{MIN_SPEED}, {MAX_SPEED}]; "
+                        else:
+                            #Salva la velocità per il controllo finale con WP0.
+                            auto_speed = ai_value
+
+                except ValueError:
+                    isok = False
+                    problem += f"Invalid value for {campo}, incorrect data type; "
+
+            #Waypoint
+            #Ogni Placemark rappresenta un waypoint della missione.
             placemarks = folder.findall(f"{{{KML_NS}}}Placemark")
 
             if len(placemarks) == 0:
-                problem = problem +("Nessun waypoint presente")
+                problem += "No waypoints found; "
                 isok = False
 
+            #i rappresenta la posizione del waypoint nella lista, wp il corrispondente elemento XML.
             for i, wp in enumerate(placemarks):
 
-                # Point e coordinates
+                #Point e coordinates
                 point = wp.find(f"{{{KML_NS}}}Point")
 
                 if point is None:
-                    problem = problem +(f"WP{i}: Point mancante")
+                    problem += f"WP{i}: Point missing; "
                     isok = False
-                elif point.find(f"{{{KML_NS}}}coordinates") is None:
-                    problem = problem +(f"WP{i}: coordinates mancante")
-                    isok = False
-
-                # Campi principali del waypoint
-                for campo in (
-                    "index",
-                    "executeHeight",
-                    "waypointSpeed",
-                    "useStraightLine"
-                ):
-                    if wp.find(f"{{{WPML_NS}}}{campo}") is None:
-                        problem = problem +(f"WP{i}: {campo} mancante")
+                else:
+                    element = point.find(f"{{{KML_NS}}}coordinates")
+                    if element is None:
+                        problem += f"WP{i}: coordinates missing; "
                         isok = False
+                    else:
+                        #Divide la stringa delle coordinate in due valori separati dalla virgola.
+                        #Nel formato utilizzato dal progetto l'ordine è longitudine, latitudine.
+                        parti = (element.text or "").strip().split(",")
+                        if len(parti) != 2:
+                            problem += f"WP{i}: invalid coordinates, expected lon,lat; "
+                            isok = False
+                        else:
+                            try:
+                                #Converte entrambe le coordinate da stringa a float.
+                                lon, lat = [float(x.strip()) for x in parti]
 
-                # Heading
+                                #Controlla che le coordinate siano finite e rispettino gli intervalli geografici.
+                                if not math.isfinite(lat) or not (MIN_LAT <= lat <= MAX_LAT):
+                                    problem += f"WP{i}: invalid latitude {lat}, expected range: [{MIN_LAT}, {MAX_LAT}]; "
+                                    isok = False
+                                if not math.isfinite(lon) or not (MIN_LON <= lon <= MAX_LON):
+                                    problem += f"WP{i}: invalid longitude {lon}, expected range: [{MIN_LON}, {MAX_LON}]; "
+                                    isok = False
+                            except ValueError:
+                                problem += f"WP{i}: coordinates must be numeric; "
+                                isok = False
+
+                #Campi principali del waypoint
+                for campo in ("index", "executeHeight", "waypointSpeed", "useStraightLine"):
+                    element = wp.find(f"{{{WPML_NS}}}{campo}")
+
+                    if element is None:
+                        problem += f"WP{i}: {campo} missing; "
+                        isok = False
+                    else:
+                        try:
+                            #testo è il contenuto del tag prima della conversione nel tipo appropriato.
+                            testo = (element.text or "").strip()
+
+                            #Gli indici devono essere interi, consecutivi e partire da zero.
+                            #L'indice generato deve quindi coincidere con i, ottenuto tramite enumerate.
+                            if campo == "index":
+                                ai_value = int(testo)
+                                if ai_value != i:
+                                    problem += f"WP{i}: invalid index {ai_value}, expected value: {i}; "
+                                    isok = False
+
+                            #Controlla che la quota del waypoint rispetti i limiti definiti in config.py.
+                            elif campo == "executeHeight":
+                                ai_value = float(testo)
+                                if not math.isfinite(ai_value) or not (MIN_ALTITUDE <= ai_value <= MAX_ALTITUDE):
+                                    problem += f"WP{i}: invalid executeHeight {ai_value}, expected range: [{MIN_ALTITUDE}, {MAX_ALTITUDE}]; "
+                                    isok = False
+
+                            #Controlla la velocità associata al waypoint.
+                            elif campo == "waypointSpeed":
+                                ai_value = float(testo)
+                                if not math.isfinite(ai_value) or not (MIN_SPEED <= ai_value <= MAX_SPEED):
+                                    problem += f"WP{i}: invalid waypointSpeed {ai_value}, expected range: [{MIN_SPEED}, {MAX_SPEED}]; "
+                                    isok = False
+                                elif i == 0:
+                                    #Memorizza soltanto la velocità del primo waypoint per il controllo finale.
+                                    first_speed = ai_value
+
+                            #Nel nostro progetto utilizziamo traiettorie con segmenti rettilinei.
+                            elif campo == "useStraightLine":
+                                if int(testo) != 1:
+                                    problem += f"WP{i}: invalid useStraightLine {testo}, expected value: 1; "
+                                    isok = False
+
+                        except ValueError:
+                            problem += f"WP{i}: invalid value for {campo}, incorrect data type; "
+                            isok = False
+
+                #Heading
+                #waypointHeadingParam definisce il comportamento dell'orientamento del drone.
                 heading = wp.find(f"{{{WPML_NS}}}waypointHeadingParam")
 
                 if heading is None:
-                    problem = problem +(f"WP{i}: waypointHeadingParam mancante")
+                    problem += f"WP{i}: waypointHeadingParam missing; "
                     isok = False
-                elif heading.find(f"{{{WPML_NS}}}waypointHeadingMode") is None:
-                    problem = problem +(f"WP{i}: waypointHeadingMode mancante")
-                    isok = False
+                else:
+                    element = heading.find(f"{{{WPML_NS}}}waypointHeadingMode")
+                    if element is None:
+                        problem += f"WP{i}: waypointHeadingMode missing; "
+                        isok = False
 
-                # Turn
+                    #La modalità predefinita prevede che il drone segua la direzione della traiettoria.
+                    elif (element.text or "").strip() != "followWayline":
+                        problem += f"WP{i}: invalid waypointHeadingMode {element.text}, expected value: followWayline; "
+                        isok = False
+
+                #Turn
+                #waypointTurnParam definisce il comportamento del drone in corrispondenza del waypoint.
                 turn = wp.find(f"{{{WPML_NS}}}waypointTurnParam")
 
                 if turn is None:
-                    problem = problem +(f"WP{i}: waypointTurnParam mancante")
+                    problem += f"WP{i}: waypointTurnParam missing; "
                     isok = False
                 else:
                     for campo in ("waypointTurnMode", "waypointTurnDampingDist"):
-                        if turn.find(f"{{{WPML_NS}}}{campo}") is None:
-                            problem = problem +(f"WP{i}: {campo} mancante")
+                        element = turn.find(f"{{{WPML_NS}}}{campo}")
+                        if element is None:
+                            problem += f"WP{i}: {campo} missing; "
                             isok = False
+                        else:
+                            try:
+                                ai_value = (element.text or "").strip()
 
-                # actionGroup è facoltativo
+                                #Verifica la modalità di arresto del drone sul waypoint prevista dal progetto.
+                                if campo == "waypointTurnMode":
+                                    if ai_value != "toPointAndStopWithDiscontinuityCurvature":
+                                        problem += f"WP{i}: invalid {campo} {ai_value}, expected value: toPointAndStopWithDiscontinuityCurvature; "
+                                        isok = False
+
+                                #La distanza di raccordo della curva deve essere zero.
+                                elif float(ai_value) != 0:
+                                    problem += f"WP{i}: invalid {campo} {ai_value}, expected value: 0; "
+                                    isok = False
+                            except ValueError:
+                                problem += f"WP{i}: invalid value for {campo}, incorrect data type; "
+                                isok = False
+
+                #actionGroup è facoltativo perché un waypoint può non contenere azioni.
+                #gruppi è la lista degli elementi actionGroup presenti nel waypoint corrente.
                 gruppi = wp.findall(f"{{{WPML_NS}}}actionGroup")
 
                 if len(gruppi) > 1:
-                    problem = problem +(f"WP{i}: più actionGroup presenti")
+                    problem += f"WP{i}: multiple actionGroups found; "
                     isok = False
 
+                #Controlla tutti i gruppi, anche se più di uno, per raccogliere eventuali ulteriori errori.
                 for gruppo in gruppi:
 
-                    for campo in (
-                        "actionGroupId",
-                        "actionGroupStartIndex",
-                        "actionGroupEndIndex",
-                        "actionGroupMode"
-                    ):
-                        if gruppo.find(f"{{{WPML_NS}}}{campo}") is None:
-                            problem = problem +(f"WP{i}: {campo} mancante")
+                    #Nel nostro progetto ogni gruppo appartiene esclusivamente al waypoint corrente.
+                    for campo in ("actionGroupId", "actionGroupStartIndex", "actionGroupEndIndex", "actionGroupMode"):
+                        element = gruppo.find(f"{{{WPML_NS}}}{campo}")
+                        if element is None:
+                            problem += f"WP{i}: {campo} missing; "
                             isok = False
+                        else:
+                            try:
+                                #actionGroupId identifica il gruppo.
+                                #actionGroupStartIndex e actionGroupEndIndex indicano i waypoint di inizio e fine.
+                                #Tutti e tre devono coincidere con i, l'indice del waypoint corrente.
+                                #actionGroupMode deve invece essere sequence per eseguire le azioni in ordine.
+                                expected_value = "sequence" if campo == "actionGroupMode" else i
+                                ai_value = (element.text or "").strip()
 
+                                #Tutti i campi tranne actionGroupMode devono essere interi.
+                                if campo != "actionGroupMode":
+                                    ai_value = int(ai_value)
+
+                                if ai_value != expected_value:
+                                    problem += f"WP{i}: invalid {campo} {ai_value}, expected value: {expected_value}; "
+                                    isok = False
+                            except ValueError:
+                                problem += f"WP{i}: invalid value for {campo}, incorrect data type; "
+                                isok = False
+
+                    #actionTrigger definisce quando devono essere eseguite le azioni del gruppo.
                     trigger = gruppo.find(f"{{{WPML_NS}}}actionTrigger")
 
                     if trigger is None:
-                        problem = problem +(f"WP{i}: actionTrigger mancante")
+                        problem += f"WP{i}: actionTrigger missing; "
                         isok = False
-                    elif trigger.find(f"{{{WPML_NS}}}actionTriggerType") is None:
-                        problem = problem +(f"WP{i}: actionTriggerType mancante")
-                        isok = False
+                    else:
+                        element = trigger.find(f"{{{WPML_NS}}}actionTriggerType")
+                        if element is None:
+                            problem += f"WP{i}: actionTriggerType missing; "
+                            isok = False
 
+                        #Le azioni devono essere eseguite quando il drone raggiunge il waypoint.
+                        elif (element.text or "").strip() != "reachPoint":
+                            problem += f"WP{i}: invalid actionTriggerType {element.text}, expected value: reachPoint; "
+                            isok = False
+
+                    #azioni è la lista degli elementi action contenuti nel gruppo corrente.
                     azioni = gruppo.findall(f"{{{WPML_NS}}}action")
 
+                    #Un actionGroup, se presente, deve contenere almeno un'azione.
                     if len(azioni) == 0:
-                        problem = problem +(f"WP{i}: actionGroup senza azioni")
+                        problem += f"WP{i}: actionGroup contains no actions; "
                         isok = False
 
+                    #j è l'indice dell'azione all'interno del gruppo, azione è il corrispondente elemento XML.
                     for j, azione in enumerate(azioni):
-                        for campo in (
-                            "actionId",
-                            "actionActuatorFunc",
-                            "actionActuatorFuncParam"
-                        ):
-                            if azione.find(f"{{{WPML_NS}}}{campo}") is None:
-                                problem = problem +(f"WP{i}, azione {j}: {campo} mancante")
+
+                        #Controlla la presenza dell'identificativo, del tipo e del contenitore dei parametri dell'azione.
+                        for campo in ("actionId", "actionActuatorFunc", "actionActuatorFuncParam"):
+                            element = azione.find(f"{{{WPML_NS}}}{campo}")
+                            if element is None:
+                                problem += f"WP{i}, action {j}: {campo} missing; "
+                                isok = False
+                            elif campo == "actionId":
+                                try:
+                                    #L'identificativo dell'azione deve coincidere con la sua posizione nel gruppo.
+                                    if int((element.text or "").strip()) != j:
+                                        problem += f"WP{i}, action {j}: invalid actionId {element.text}, expected value: {j}; "
+                                        isok = False
+                                except ValueError:
+                                    problem += f"WP{i}, action {j}: actionId must be an integer; "
+                                    isok = False
+
+                        #tipo_element è l'elemento XML che contiene il nome dell'azione, ad esempio focus.
+                        #param_element è l'elemento XML che contiene tutti i parametri dell'azione.
+                        tipo_element = azione.find(f"{{{WPML_NS}}}actionActuatorFunc")
+                        param_element = azione.find(f"{{{WPML_NS}}}actionActuatorFuncParam")
+
+                        #Se manca il tipo, passa all'azione successiva: l'errore è già stato registrato.
+                        if tipo_element is None:
+                            continue
+
+                        #Estrae il nome dell'azione come stringa, oppure una stringa vuota se il tag è vuoto.
+                        tipo = tipo_element.text or ""
+
+                        #ACTION_SCHEMAS contiene le azioni supportate e gli schemi dei rispettivi parametri.
+                        #Se il tipo non è supportato, non esiste uno schema da utilizzare per validarne i parametri.
+                        if tipo not in ACTION_SCHEMAS:
+                            problem += f"WP{i}, action {j}: unsupported action type {tipo}; "
+                            isok = False
+                            continue
+
+                        #Se manca il contenitore dei parametri, passa all'azione successiva.
+                        #Anche in questo caso l'errore è già stato registrato nel controllo precedente.
+                        if param_element is None:
+                            continue
+
+                        #Riutilizza gli schemi delle azioni già definiti per le altre pipeline.
+                        #specifiche è il dizionario contenente i parametri previsti per l'azione corrente e i relativi vincoli.
+                        #Ad esempio, per focus contiene payloadPositionIndex, focusX e focusY.
+                        specifiche = ACTION_SCHEMAS[tipo]
+
+                        #Insieme inizialmente vuoto in cui vengono memorizzati i nomi dei parametri incontrati.
+                        #Serve per individuare eventuali duplicati e verificare la presenza dei parametri obbligatori.
+                        parametri_presenti = set()
+
+                        #Itera su tutti i figli di actionActuatorFuncParam.
+                        #p è il singolo elemento XML che rappresenta un parametro dell'azione.
+                        for p in param_element:
+
+                            #Verifica che p sia un normale elemento XML e non, ad esempio, un commento.
+                            #Negli elementi XML ordinari p.tag è una stringa contenente namespace e nome del tag.
+                            if not isinstance(p.tag, str):
+                                problem += f"WP{i}, action {j}: invalid element inside actionActuatorFuncParam; "
+                                isok = False
+                                continue
+
+                            #Estrae soltanto il nome del parametro, senza il namespace.
+                            #Ad esempio, da {namespace}focusX ottiene focusX.
+                            nome = etree.QName(p).localname
+
+                            #Controlla che il parametro appartenga al namespace WPML e sia previsto per l'azione corrente.
+                            #Ad esempio, hoverTime non è un parametro previsto per l'azione focus.
+                            if p.tag != f"{{{WPML_NS}}}{nome}" or nome not in specifiche:
+                                problem += f"WP{i}, action {j}: unsupported parameter {nome} for {tipo}; "
+                                isok = False
+                                continue
+
+                            #Se il nome è già nell'insieme, significa che il parametro è duplicato.
+                            #len(p) restituisce il numero di elementi figli: un parametro deve contenere solo il proprio valore.
+                            if nome in parametri_presenti or len(p) > 0:
+                                problem += f"WP{i}, action {j}: duplicate or nested parameter {nome}; "
+                                isok = False
+                                continue
+
+                            #Registra il nome del parametro incontrato, indipendentemente dalla validità del suo valore.
+                            parametri_presenti.add(nome)
+
+                            #testo contiene il valore del parametro così come è stato estratto dall'XML, quindi come stringa.
+                            testo = p.text or ""
+
+                            #Recupera dallo schema il tipo di dato che deve avere il parametro.
+                            #Ad esempio, specifiche["focusX"]["type"] restituisce "number".
+                            #specifiche[nome] contiene invece l'intero schema del singolo parametro.
+                            tipo_previsto = specifiche[nome]["type"]
+
+                            try:
+                                #Converte il testo XML nel tipo Python richiesto dallo schema JSON.
+                                #valore è il dato convertito che verrà passato alla funzione validate.
+
+                                #integer corrisponde a un valore intero, ad esempio payloadPositionIndex.
+                                if tipo_previsto == "integer":
+                                    valore = int(testo)
+
+                                #number corrisponde a un valore numerico, ad esempio focusX o hoverTime.
+                                elif tipo_previsto == "number":
+                                    valore = float(testo)
+
+                                    #float accetta anche NaN e Infinity, quindi ne controlla esplicitamente la finitezza.
+                                    if not math.isfinite(valore):
+                                        raise ValueError("Non-finite number")
+
+                                #Per i parametri di tipo stringa non è necessaria alcuna conversione.
+                                #Ad esempio fileSuffix o gimbalRotateMode.
+                                else:
+                                    valore = testo
+
+                                #instance è il singolo valore del parametro da validare.
+                                #schema è il dizionario contenente le regole del parametro corrente.
+                                #Ad esempio, per focusX verifica che il numero sia compreso tra MIN_FOCUS e MAX_FOCUS.
+                                #Se il valore rispetta lo schema, validate termina normalmente, altrimenti solleva ValidationError.
+                                validate(instance=valore, schema=specifiche[nome])
+
+                            #ValueError viene generata se la conversione numerica fallisce o se il numero non è finito.
+                            except ValueError:
+                                problem += f"WP{i}, action {j}: invalid numeric value for {nome}, generated value: {p.text}; "
                                 isok = False
 
-    # Risultato finale
+                            #ValidationError viene generata se il valore convertito non rispetta i vincoli dello schema.
+                            #errore.message contiene la descrizione del problema fornita da jsonschema.
+                            except ValidationError as errore:
+                                problem += f"WP{i}, action {j}: invalid {nome}, {errore.message}; "
+                                isok = False
+
+                        #Il ciclo precedente controlla soltanto i parametri effettivamente presenti nell'XML. Iterando su specifiche si ottengono invece tutti i nomi dei parametri previsti dallo schema.
+                        #Confrontandoli con parametri_presenti è possibile individuare quelli mancanti. Nel progeto tutti i parametri definiti nello schema dell'azione sono obbligatori.
+                        for nome in specifiche:
+                            if nome not in parametri_presenti:
+                                problem += f"WP{i}, action {j}: required parameter {nome} missing; "
+                                isok = False
+
+            #Controllo finale di coerenza delle velocità.global_speed contiene globalTransitionalSpeed, cioè la velocità di trasferimento, auto_speed contiene autoFlightSpeed, cioè la velocità globale di riferimento della traiettoria.
+            #first_speed contiene waypointSpeed del primo waypoint. Le tre velocità devono coincidere secondo la convenzione adottata nel nostro progetto.
+
+            #Le variabili vengono valorizzate soltanto se i rispettivi campi risultano numericamente validi.
+            #Se una velocità è ancora None, il relativo errore è già stato registrato durante i controlli precedenti.
+            if first_speed is not None:
+                if global_speed is not None and global_speed != first_speed:
+                    problem += f"Invalid globalTransitionalSpeed {global_speed}, expected WP0 speed: {first_speed}; "
+                    isok = False
+                if auto_speed is not None and auto_speed != first_speed:
+                    problem += f"Invalid autoFlightSpeed {auto_speed}, expected WP0 speed: {first_speed}; "
+                    isok = False
+
+    #Risultato finale
+    #In caso positivo restituisce la radice XML, che verrà utilizzata da wpml_to_mission.
     if isok:
         return root
     else:
-     raise etree.DocumentInvalid (problem)
-#Fine funzione
+        #Solleva un'unica eccezione contenente tutti gli errori accumulati durante la validazione.
+        raise etree.DocumentInvalid(problem)
+ #Fine funzione
+
+ 
     
  prompt_completo = (
     get_prompt_wpml(KML_NS, WPML_NS)
