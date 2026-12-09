@@ -100,11 +100,25 @@
 - Aggiornati llm_pipeline.py, validator.py e prompt.py per utilizzare le costanti condivise.
 - Da ora gli errori di generazione appariranno sulla console,, non tramite alert.
 
+- 04/12/2026
+- Creata la funzione di validazione della terza pipeline..
+- Definite missioni esempio
+
+- 06/12/2026
+- Create 8 metriche per la valutazione dei vari modelli (nel quaderno).
+- Creata suddiviosione missioni Easy, Medium, Hard.
+- Creata suddivisione P1 (prompt tecnico) e P2 (Prompt naturale) per i futiri benchmark
+
+- 08/12/2026
+- Migliorati i controlli della seconda pipeline, ora non si limita a fare un raise al primo errore ma concatena tutti gli errori e li restituisce tutti.
+- Migliorato prompt.py
+- Definite 6 missioni e testate.
+- Abbassata scala difficoltà
+
+
 
 ### Next steps
 
-- Completare la validazione dei valori e dei parametri generati.
-- Verificare Undo/Redo, modifica dei waypoint ed esportazione KMZ dopo la generazione IA.
+- Primo benchmark
 - Implementare metriche automatiche per valutare la fedeltà delle missioni alle richieste.
-- Ripetere i test su missioni di diversa complessità e confrontare modelli più piccoli.
 - Testare la generazione di missioni 

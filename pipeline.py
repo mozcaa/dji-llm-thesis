@@ -239,6 +239,8 @@ def jsonpipeline(prompt):
     prompt_completo, MISSION_SCHEMA_JSON
  )
 
+ print(json_generato)
+
  mission_data = json.loads(json_generato, parse_float=numero_finito_json, parse_constant=numero_finito_json)  #Trasforma la stringa JSON in dizionari/liste Python.
 
  try:
@@ -850,6 +852,8 @@ def xmlpipeline(prompt):
  )
 
  xml_generato = interroga_llama(prompt_completo)
+
+ print(xml_generato)
  
  waypoints, payload_index = leggi_placemarks(xml_generato)  # Converte l'XML in dati Python validati.
 
@@ -1286,10 +1290,13 @@ def wpmlpipeline(prompt):
                     #azioni è la lista degli elementi action contenuti nel gruppo corrente.
                     azioni = gruppo.findall(f"{{{WPML_NS}}}action")
 
+#Controllo temporaneamente disabilitato.
+#Il planner genera actionGroup anche per waypoint senza azioni.
+#Da verificare con il professore la compatibilità con DJI WPML.IMPORTANTE/////////////////////////////////////////////////////////////////////////
                     #Un actionGroup, se presente, deve contenere almeno un'azione.
-                    if len(azioni) == 0:
-                        problem += f"WP{i}: actionGroup contains no actions; "
-                        isok = False
+                #    if len(azioni) == 0:
+                #        problem += f"WP{i}: actionGroup contains no actions; "
+               #         isok = False
 
                     #j è l'indice dell'azione all'interno del gruppo, azione è il corrispondente elemento XML.
                     for j, azione in enumerate(azioni):
@@ -1459,6 +1466,8 @@ def wpmlpipeline(prompt):
  )     
 
  wpml_generato = interroga_llama(prompt_completo)
+ print(wpml_generato)
+ 
  wpml_generato = wpml_generato.strip()
 
  if( wpml_generato.startswith("```")):

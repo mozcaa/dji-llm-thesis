@@ -156,7 +156,7 @@ Do not copy its data into the mission being generated.
     </Point>
 
     <wpml:executeHeight>7</wpml:executeHeight>
-    <wpml:waypointSpeed>3</wpml:waypointSpeed>
+    <wpml:waypointSpeed>3.5</wpml:waypointSpeed>
 
     <wpml:action>
       <wpml:actionActuatorFunc>hover</wpml:actionActuatorFunc>
@@ -317,10 +317,11 @@ Before generating the XML document:
 2. Determine the altitude and speed of each waypoint.
 3. Resolve all mathematical relationships.
 
+Sometimes you will find mathematical relationships between speed and height of waypoints.
 EXAMPLES OF RELATIONSHIPS:
 
-- "Twice X" means X * 2.
-- "Half of X" means X / 2.
+- "Twice X" means X * 2. (example: (5.75)*2= 11.50) REMEBER:  Do not truncate or round waypoint speeds to integers
+- "Half of X" means X / 2. (example: 5/2= 2.50) REMEBER: Do not truncate or round waypoint speeds to integers, for example 7/2 is NOT 3 or 4 is 3.50!
 - "Increase by X" means base_value + X.
 - "Decrease by X" means base_value - X.
 
@@ -342,8 +343,8 @@ For each waypoint:
 
 WARNING ABOUT GLOBAL PARAMETERS:
 
-- IMPORTANT the value of globalTransitionalSpeed is the same speed of the first waypoint. For example if the value of the first waypoint is <wpml:waypointSpeed>4</wpml:waypointSpeed> then globalTransitionalSpeed is 3
-- IMPORTANT the value of autoFlightSpeed is the same speed of the first waypoint. For example if the value of the first waypoint is <wpml:waypointSpeed>4</wpml:waypointSpeed> then autoFlightSpeed is 3
+- IMPORTANT the value of globalTransitionalSpeed is the same speed of the first waypoint. For example if the value of the speed of the first waypoint is 3 then globalTransitionalSpeed is 3. REMEBER TO FIRST CONVERT THE SPEED TO m/s if isnt already!
+- IMPORTANT the value of autoFlightSpeed is the same speed of the first waypoint. For example if the value of the speed of the first waypoint is 3 then autoFlightSpeed is 3.  REMEBER TO FIRST CONVERT THE SPEED TO m/s if isnt already!
 
 These two global parameters do NOT determine
 the speeds of the other waypoints.
@@ -692,30 +693,29 @@ FINAL RULES:
 def units_rules():
     return """
 
-
 UNIT OF MEASUREMENT RULES:
 
-- Altitudes and distances must be expressed in meters (m), if the request use km or any other unit that is not m rember to convert.
-- Speeds must be expressed in meters per second (m/s). if the request use kh/h or any other unit that is not m/s rember to convert.
-- Waiting times and durations must be expressed in seconds (s). if the request use minutes or any other unit that is not s rember to convert.
-- Coordinates and output angles must be expressed in degrees.
-- Focal lengths must be expressed in millimeters (mm).
+- Altitudes and distances: meters (m).
+- Speeds: meters per second (m/s).
+- Waiting times and durations: seconds (s).
+- Coordinates and angles: degrees.
+- Focal lengths: millimeters (mm).
 
-If the user provides values in different units, convert them
-to the required units before generating the mission.
+Convert all values to the required units.
 
 Conversion rules:
-- Kilometers to meters: multiply by 1000. (important: round to 2 decimal places)
-- Kilometers per hour to meters per second: divide by 3.6. (important: round to 2 decimal places)
-- Minutes to seconds: multiply by 60.
+- km to m: multiply by 1000.
+- km/h to m/s: divide by 3.6.
+- min to s: multiply by 60.
 
+Decimal speeds are allowed.
+Never round speeds to integers.
 
-Always convert values to consistent units before performing
-mathematical operations or resolving relationships between
-waypoints and action parameters.
+Perform all mathematical operations using consistent units.
+Round converted speeds to two decimal places only
+after completing all calculations.
 
 Preserve the required output structure.
 Write numerical fields without unit symbols.
-
 
 """
