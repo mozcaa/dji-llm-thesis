@@ -1,4 +1,3 @@
-
 from config import (
     PAYLOAD_INDICES,
     MAX_FILE_SUFFIX_LENGTH,
@@ -121,12 +120,25 @@ hover:
 
 Do not invent parameters.
 Do not omit required parameters.
-Use exactly the requested values.
+Use the requested values after resolving mathematical
+relationships and converting units when necessary.
 
 For gimbalRotate, always include all six required parameters.
 Even when gimbalYawRotateEnable or gimbalPitchRotateEnable
 is 0, the corresponding angle parameter must still be present.
 Use 0 for the angle when its rotation is disabled.
+
+GLOBAL PAYLOAD RULES:
+
+- The first child of Placemarks must be
+  wpml:payloadPositionIndex.
+- Generate exactly one global wpml:payloadPositionIndex.
+- Allowed values: {", ".join(map(str, PAYLOAD_INDICES))}.
+- Use the global payload index requested by the user.
+- If not specified, use {PAYLOAD_INDEX}.
+- All Placemark elements must follow this element.
+- The global payload index is independent of the
+  payloadPositionIndex of individual actions.
 
 STRUCTURE-ONLY EXAMPLE:
 
@@ -135,6 +147,9 @@ Do not copy its data into the mission being generated.
 
 <Placemarks xmlns="{KML_NS}"
             xmlns:wpml="{WPML_NS}">
+
+   <wpml:payloadPositionIndex>{PAYLOAD_INDEX}</wpml:payloadPositionIndex>
+
   <Placemark>
     <Point>
       <coordinates>11.12345,42.54321</coordinates>
@@ -327,8 +342,8 @@ For each waypoint:
 
 WARNING ABOUT GLOBAL PARAMETERS:
 
-- globalTransitionalSpeed = speed of WP0.
-- autoFlightSpeed = speed of WP0.
+- IMPORTANT the value of globalTransitionalSpeed is the same speed of the first waypoint. For example if the value of the first waypoint is <wpml:waypointSpeed>4</wpml:waypointSpeed> then globalTransitionalSpeed is 3
+- IMPORTANT the value of autoFlightSpeed is the same speed of the first waypoint. For example if the value of the first waypoint is <wpml:waypointSpeed>4</wpml:waypointSpeed> then autoFlightSpeed is 3
 
 These two global parameters do NOT determine
 the speeds of the other waypoints.
@@ -507,7 +522,8 @@ ACTION RULES:
 - Do not replace hover with other actions.
 - Do not add unsupported parameters.
 - Do not omit required parameters.
-- Use exactly the values requested.
+- Use the requested values after resolving mathematical
+  relationships and converting units when necessary.
 - Keep every action on its assigned waypoint.
 - If a waypoint requires two actions,
   generate two separate wpml:action elements
@@ -610,6 +626,8 @@ The example does NOT represent the mission to generate.
 
 END OF EXAMPLE.
 
+Be carefull when closing waypointHeadingParam and waypointTurnParam they are no the same tag
+
 The actual request is provided separately.
 
 For the requested mission, generate all waypoints,
@@ -666,6 +684,38 @@ FINAL RULES:
 - Do not copy data from the example.
 - Do not invent waypoints or actions.
 - Do not add unrelated content to the document.
-- Close all tags correctly.
+- IMPORTANT: Close all tags correctly like in the example. 
 - Stop immediately after </kml>.
+"""
+
+
+def units_rules():
+    return """
+
+
+UNIT OF MEASUREMENT RULES:
+
+- Altitudes and distances must be expressed in meters (m), if the request use km or any other unit that is not m rember to convert.
+- Speeds must be expressed in meters per second (m/s). if the request use kh/h or any other unit that is not m/s rember to convert.
+- Waiting times and durations must be expressed in seconds (s). if the request use minutes or any other unit that is not s rember to convert.
+- Coordinates and output angles must be expressed in degrees.
+- Focal lengths must be expressed in millimeters (mm).
+
+If the user provides values in different units, convert them
+to the required units before generating the mission.
+
+Conversion rules:
+- Kilometers to meters: multiply by 1000. (important: round to 2 decimal places)
+- Kilometers per hour to meters per second: divide by 3.6. (important: round to 2 decimal places)
+- Minutes to seconds: multiply by 60.
+
+
+Always convert values to consistent units before performing
+mathematical operations or resolving relationships between
+waypoints and action parameters.
+
+Preserve the required output structure.
+Write numerical fields without unit symbols.
+
+
 """

@@ -12,12 +12,12 @@ from jsonschema.exceptions import ValidationError
 from mission import mission_from_dict
 from parser_xml import mission_to_kmz, write_pretty_xml
 
-from prompt import get_prompt_xml, get_prompt_wpml
+from prompt import get_prompt_xml, get_prompt_wpml, units_rules
 from mission import Mission, print_mission, create_empty_mission, Waypoint, ACTIONS, Action
 
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
-MODELLO = "qwen3.5:4b-q4_K_M"
+MODELLO = "qwen3.5:9b-q4_K_M" #qwen3.5:4b-q4_K_M
 OUT = Path("out")  # Cartella in cui salvare i file generati.
 
 # URI dei due namespace usati nei file DJI: KML per i punti, WPML per i parametri del drone.
@@ -123,7 +123,7 @@ def interroga_llama(prompt, schema=None):
         "model": MODELLO,
         "prompt": prompt,
         "stream": False,  # Attende l'intera risposta, invece di riceverla a pezzi.
-        "options": {"temperature": 0, "num_ctx": 16384, "num_predict": -1}, 
+        "options": {"temperature": 0.1, "num_ctx": 16384, "num_predict": -1}, 
         "think": False,
     }
 
@@ -229,7 +229,15 @@ def jsonpipeline(prompt):
     "additionalProperties": False,
  }
      
- json_generato = interroga_llama(prompt, MISSION_SCHEMA_JSON)
+ prompt_completo = (
+    units_rules()
+    + "\nNOW FOLLOWS THE MISSION INFORMATION TO BE GENERATED:\n"
+    + prompt
+ )
+
+ json_generato = interroga_llama(
+    prompt_completo, MISSION_SCHEMA_JSON
+ )
 
  mission_data = json.loads(json_generato, parse_float=numero_finito_json, parse_constant=numero_finito_json)  #Trasforma la stringa JSON in dizionari/liste Python.
 
@@ -338,6 +346,11 @@ def xmlpipeline(prompt):
     <xs:complexType>
       <xs:sequence>
 
+      <xs:any namespace="{WPML_NS}"
+              minOccurs="1"
+              maxOccurs="1"
+              processContents="skip"/>
+
         <xs:element name="Placemark"
                     minOccurs="1"
                     maxOccurs="unbounded">
@@ -371,155 +384,345 @@ def xmlpipeline(prompt):
  </xs:schema>
  """
 
- # Converte una stringa in float, rifiutando anche inf e nan (che float accetterebbe).
- def numero_finito(testo):
-    numero = float(testo)
+ #Converte una stringa in float, rifiutando anche inf e nan.
+ def numero_finito(testo, problem, isok, campo):
+    try:
+        numero = float(testo)
 
-    if not math.isfinite(numero):
-        raise ValueError(f"Numero non finito: {testo}")
+        if not math.isfinite(numero):
+            problem += f"{campo}: non-finite value {testo}; "
+            isok = False
+            return None, problem, isok
 
-    return numero
+    except (ValueError, TypeError):
+        problem += f"{campo}: invalid numerical value {testo}; "
+        isok = False
+        return None, problem, isok
 
- # Aggiunge un figlio WPML a un elemento XML, scrivendone il valore come testo.
+    return numero, problem, isok
+
+
+ #Aggiunge un figlio WPML a un elemento XML, scrivendone il valore come testo.
  def aggiungi_wpml(genitore, nome, valore):
     elemento = etree.SubElement(genitore, wpml(nome))
     elemento.text = str(valore)
     return elemento
 
 
- # Legge un singolo wpml:action generato da Llama e controlla i suoi parametri.
- # Restituisce un dizionario Python, non un nuovo elemento XML.
- def leggi_azione(elemento):
-    figli = list(elemento)  # Solo i figli diretti di wpml:action.
+ #Legge un singolo wpml:action generato dall'LLM e controlla i suoi parametri.
+ 
+ def leggi_azione(elemento, problem, isok, i, j): #i identifica il waypoint, j identifica l'azione all'interno del waypoint.
 
-    # L'azione deve contenere esattamente questi due tag, nell'ordine indicato.
+    figli = list(elemento)
+
+    #L'azione deve contenere esattamente questi due tag, nell'ordine indicato.
     if [x.tag for x in figli] != [
         wpml("actionActuatorFunc"),
         wpml("actionActuatorFuncParam")
     ]:
-        raise ValueError("Struttura wpml:action non valida")
+        problem += f"WP{i}, Action {j}: Invalid wpml:action structure; "
+        isok = False
+        return None, problem, isok
 
-    tipo = (figli[0].text or "").strip()  # Elimina spazi e gestisce un testo eventualmente assente.
+    tipo = (figli[0].text or "").strip()
 
     if tipo not in ACTION_SCHEMAS:
-        raise ValueError(f'Azione sconosciuta: {tipo}')
+        problem += f"WP{i}, Action {j}: Unknown action: {tipo}; "
+        isok = False
+        return None, problem, isok
 
-    specifiche = ACTION_SCHEMAS[tipo]  # Prende le regole del tipo di azione trovato.
+    specifiche = ACTION_SCHEMAS[tipo]
+
+    #Dizionario che associa il nome di ogni parametro al suo valore validato.
     parametri = {}
 
+    #Insieme (set) contenente i nomi dei parametri gia' incontrati, anche quando il loro valore non e' valido.
+    #Serve a distinguere i parametri mancanti da quelli presenti ma errati e a individuare eventuali duplicati.
+    parametri_presenti = set()
+
     for p in figli[1]:
-        nome = etree.QName(p).localname  # Estrae hoverTime da {URI}hoverTime.
 
-        # Verifica sia il namespace DJI, sia che il parametro appartenga a questa azione.
+        #Controlla che l'elemento sia effettivamente un tag XML.
+        if not isinstance(p.tag, str):
+            problem += f"WP{i}, Action {j}: Invalid element in action {tipo}; "
+            isok = False
+            continue
+
+        nome = etree.QName(p).localname
+
+        #Verifica il namespace e il nome del parametro.
         if p.tag != wpml(nome) or nome not in specifiche:
-            raise ValueError(f'Parametro non previsto per {tipo}: {nome}')
+            problem += f"WP{i}, Action {j}: Unexpected parameter for {tipo}: {nome}; "
+            isok = False
+            continue
 
-        # Rifiuta ripetizioni e parametri che contengono altri elementi XML.
-        if nome in parametri or len(p) > 0:
-            raise ValueError(f'Parametro duplicato o annidato: {nome}')
+        #Controlla che il parametro non sia gia' stato incontrato.
+        if nome in parametri_presenti:
+            problem += f"WP{i}, Action {j}: Duplicated parameter for {tipo}: {nome}; "
+            isok = False
+            continue
+
+        #Registra il nome del parametro indipendentemente dalla validita' del valore.
+        parametri_presenti.add(nome)
+
+        #Controlla che il parametro non contenga altri elementi XML.
+        if len(p) > 0:
+            problem += f"WP{i}, Action {j}: Nested parameter for {tipo}: {nome}; "
+            isok = False
+            continue
 
         testo = (p.text or "").strip()
-        tipo_previsto = specifiche[nome]["type"]  # Nel testo XML anche i numeri arrivano come stringhe.
+        tipo_previsto = specifiche[nome]["type"]
 
+        #Converte il valore nel tipo previsto.
         if tipo_previsto == "integer":
-            valore = int(testo)
+
+            #int() rifiuta gia' valori come inf e nan.
+            try:
+                valore = int(testo)
+
+            except ValueError:
+                problem += f"WP{i}, Action {j}: Invalid integer for {tipo}/{nome}, generated value: {testo}; "
+                isok = False
+                continue
 
         elif tipo_previsto == "number":
-            valore = numero_finito(testo)
+
+            #float() accetta anche inf e nan, quindi serve numero_finito().
+            valore, problem, isok = numero_finito(testo, problem, isok, f"WP{i}, Action {j}: {tipo}/{nome}")
+
+            if valore is None:
+                continue
 
         else:
             valore = testo
 
+        #Controlla il singolo parametro utilizzando il JSON Schema.
+        try:
+            validate(instance=valore, schema=specifiche[nome])
+
+        except ValidationError as errore:
+            problem += f"WP{i}, Action {j}: Invalid parameter {tipo}/{nome}: {errore.message}; "
+            isok = False
+            continue
+
+        #Inserisce nel dizionario solamente i parametri validati correttamente.
         parametri[nome] = valore
+
+    #Controlla la presenza di tutti i parametri obbligatori.
+    for nome in specifiche:
+
+        if nome not in parametri_presenti:
+            problem += f"WP{i}, Action {j}: Missing required parameter {tipo}/{nome}; "
+            isok = False
 
     azione = {
         "action_type": tipo,
         "parameters": parametri
     }
 
-    # Riutilizza il JSON Schema per controllare valori, intervalli e campi obbligatori
-    # anche nella pipeline XML (lo XSD, da solo, non verifica questi parametri).
-    try:
-      validate(instance=azione, schema={"oneOf": action_variants})
-
-    except ValidationError as errore:
-     percorso = ".".join(str(x) for x in errore.absolute_path)
-     raise ValueError(
-        f"Non valid action {percorso}: {errore.message}"
-     ) from errore
-
-    return azione
+    #Restituisce l'azione anche se incompleta, se sono presenti errori, isok sara' False e leggi_placemarks(), impedira' comunque la costruzione della missione finale.
+    return azione, problem, isok
 
 
- # Interpreta l'XML intermedio, verifica la struttura ed estrae tutti i waypoint.
- # Ritorna una lista di dizionari con lat, lon, quota, velocità e azioni.
+ #Interpreta l'XML intermedio, verifica la struttura ed estrae tutti i waypoint. Ritorna una lista di dizionari e il payload globale della missione.
  def leggi_placemarks(xml_generato):
 
-    xml_generato= xml_generato.strip()
+    problem = ""
+    isok = True
 
-    if( xml_generato.startswith("```")):
-     xml_generato= xml_generato.split("\n",1)[1]
-     xml_generato = xml_generato.rsplit("```",1)[0]
+    xml_generato = xml_generato.strip()
 
-    # Disabilita entità esterne e accesso alla rete durante la lettura dell'XML.
+    if xml_generato.startswith("```"):
+        xml_generato = xml_generato.split("\n", 1)[1]
+        xml_generato = xml_generato.rsplit("```", 1)[0]
+
+    
     parser = etree.XMLParser(resolve_entities=False, no_network=True)
 
-    # fromstring() legge la stringa XML (qui convertita in byte) e restituisce la radice dell'albero.
+    #Converte la stringa XML in un albero.
     root = etree.fromstring(xml_generato.encode("utf-8"), parser)
 
-    # Interpreta anche il testo dello XSD e lo trasforma in un validatore.
+    #Interpreta lo XSD e lo trasforma in un validatore.
     xsd = etree.XMLSchema(etree.fromstring(MISSION_SCHEMA_XML.encode("utf-8")))
 
-    xsd.assertValid(root)  # Interrompe l'esecuzione se la struttura non rispetta lo XSD.
+    #Accumula gli errori strutturali rilevati dallo XSD.
+    if not xsd.validate(root):
+
+        for errore in xsd.error_log:
+            problem += f"XSD validation error: {errore.message}; "
+
+        isok = False
+
+    #Se la radice non e' valida, interrompe la validazione.
+    if root.tag != kml("Placemarks"):
+        problem += f"Invalid root element: {root.tag}; "
+        raise etree.DocumentInvalid(problem)
+
+    #Controlla ed estrae il payload globale.
+    payload_index = None
+
+    if len(root) == 0:
+        problem += "Empty Placemarks element; "
+        isok = False
+
+    else:
+
+        elemento = root[0]
+
+        if elemento.tag != wpml("payloadPositionIndex") or len(elemento) > 0:
+
+            problem += f"Invalid global payload element, generated name: {elemento.tag}, expected: payloadPositionIndex, generated len: {len(elemento)}, expected: 0; "
+            isok = False
+
+        else:
+
+            try:
+                payload_index = int((elemento.text or "").strip())
+
+                if payload_index not in PAYLOAD_INDICES:
+                    problem += f"Invalid global payload index, generated value: {payload_index}, expected: {PAYLOAD_INDICES}; "
+                    isok = False
+
+            except ValueError:
+                problem += f"Invalid global payload data type, generated value: {elemento.text}; "
+                isok = False
 
     waypoints = []
 
-    # findall() cerca tutti i Placemark figli della radice, con namespace KML.
-    for placemark in root.findall(kml("Placemark")):
-        figli = list(placemark)  # Point, executeHeight, waypointSpeed e le eventuali azioni.
+    #findall() cerca tutti i Placemark figli della radice con namespace KML.
+    for i, placemark in enumerate(root.findall(kml("Placemark"))):
 
-        # Controlla i primi tre figli: lo slice [:3] esclude le azioni successive.
+        figli = list(placemark)
+
+        #Controlla l'ordine dei primi tre elementi.
         if [x.tag for x in figli[:3]] != [
             kml("Point"),
             wpml("executeHeight"),
             wpml("waypointSpeed")
         ]:
-            raise ValueError("Ordine dei campi del Placemark non valido")
+            problem += f"WP{i}: Invalid order of Placemark tags; "
+            isok = False
 
-        # any() rileva se almeno uno degli elementi rimasti non è un’azione.
+        #Controlla la presenza di elementi aggiuntivi non ammessi.
         if any(x.tag != wpml("action") for x in figli[3:]):
-            raise ValueError("Elemento non ammesso nel Placemark")
+            problem += f"WP{i}: There is an extra element in the Placemark that is not an action; "
+            isok = False
 
-        # Le coordinate XML sono nell'ordine lon,lat.
-        coord = figli[0].find(kml("coordinates")).text
-        parti = coord.split(",")  # Divide "longitudine,latitudine" in due stringhe.
-        if len(parti) != 2:
-            while (len(parti)> 2):
-             parti.pop()
+        #Inizializza i valori del waypoint.
+        lat = None
+        lon = None
+        quota = None
+        speed = None
 
-        if len(parti) != 2:
-            raise ValueError("Coordinate attese nel formato lon,lat")
+        #VALIDAZIONE DELLE COORDINATE
+  
+        point = placemark.find(kml("Point"))
 
-        # Converte entrambe le coordinate in numeri, scartando inf e nan.
-        lon, lat = [numero_finito(x.strip()) for x in parti]
+        if point is None:
+            problem += f"WP{i}: Point missing; "
+            isok = False
 
-        quota = numero_finito((figli[1].text or "").strip())
+        else:
 
-        speed = numero_finito((figli[2].text or "").strip())
+            coordinates = point.find(kml("coordinates"))
 
-        if not (MIN_LAT <= lat <= MAX_LAT and MIN_LON <= lon <= MAX_LON):
-            raise ValueError("Coordinate fuori intervallo")
+            if coordinates is None:
+                problem += f"WP{i}: Coordinates missing; "
+                isok = False
 
-        if quota < MIN_ALTITUDE or speed < MIN_SPEED:
-            raise ValueError("Quota e velocita' devono essere >= 0.1")
+            else:
 
-        # Legge e valida ogni azione del waypoint usando la funzione precedente.
-        azioni = [leggi_azione(a) for a in figli[3:]]
+                coord = (coordinates.text or "").strip()
+                parti = coord.split(",")
 
-        # Aggiunge il waypoint alla lista, senza conservare il contenitore XML Placemarks.
-        waypoints.append({"lat": lat, "lon": lon, "quote": quota, "speed": speed, "actions": azioni})
+                if len(parti) != 2:
+                    problem += f"WP{i}: Coordinates not in lon,lat format, generated value: {coord}; "
+                    isok = False
 
-    return waypoints
+                else:
+
+                    lon, problem, isok = numero_finito(parti[0].strip(), problem, isok, f"WP{i}/longitude")
+
+                    lat, problem, isok = numero_finito(parti[1].strip(), problem, isok, f"WP{i}/latitude")
+
+                    if lat is not None:
+
+                        if not (MIN_LAT <= lat <= MAX_LAT):
+                            problem += f"WP{i}: Latitude out of range, generated value: {lat}, expected: [{MIN_LAT}, {MAX_LAT}]; "
+                            isok = False
+
+                    if lon is not None:
+
+                        if not (MIN_LON <= lon <= MAX_LON):
+                            problem += f"WP{i}: Longitude out of range, generated value: {lon}, expected: [{MIN_LON}, {MAX_LON}]; "
+                            isok = False
+        #VALIDAZIONE DELLA QUOTA  
+
+        height_element = placemark.find(wpml("executeHeight"))
+
+        if height_element is None:
+            problem += f"WP{i}: executeHeight missing; "
+            isok = False
+
+        else:
+
+            quota, problem, isok = numero_finito((height_element.text or "").strip(), problem, isok, f"WP{i}/executeHeight")
+
+            if quota is not None:
+
+                if not (MIN_ALTITUDE <= quota <= MAX_ALTITUDE):
+                    problem += f"WP{i}: Altitude out of range, generated value: {quota}, expected: [{MIN_ALTITUDE}, {MAX_ALTITUDE}]; "
+                    isok = False
+       
+        #VALIDAZIONE DELLA VELOCITA'
+        speed_element = placemark.find(wpml("waypointSpeed"))
+
+        if speed_element is None:
+            problem += f"WP{i}: waypointSpeed missing; "
+            isok = False
+
+        else:
+
+            speed, problem, isok = numero_finito((speed_element.text or "").strip(), problem, isok, f"WP{i}/waypointSpeed")
+
+            if speed is not None:
+
+                if not (MIN_SPEED <= speed <= MAX_SPEED):
+                    problem += f"WP{i}: Speed out of range, generated value: {speed}, expected: [{MIN_SPEED}, {MAX_SPEED}]; "
+                    isok = False
+
+        #VALIDAZIONE DELLE AZIONI  
+
+        azioni = []
+
+        for j, a in enumerate(placemark.findall(wpml("action"))):
+
+            #Passa anche gli indici del waypoint e dell'azione per identificare gli errori.
+            azione, problem, isok = leggi_azione(a, problem, isok, i, j)
+
+            #None viene restituito quando non e' possibile interpretare l'azione.
+            if azione is not None:
+                azioni.append(azione)
+
+        #Aggiunge il waypoint alla lista.
+        waypoints.append({
+            "lat": lat,
+            "lon": lon,
+            "quote": quota,
+            "speed": speed,
+            "actions": azioni
+        })
+
+    #RISULTATO FINALE
+
+    if isok:
+        return waypoints, payload_index
+
+    else:
+        #Solleva un'unica eccezione contenente tutti gli errori accumulati.
+        raise etree.DocumentInvalid(problem)
+
 
 
  # Pipeline XML: assemblaggio WPML
@@ -557,7 +760,7 @@ def xmlpipeline(prompt):
 
  # Costruisce manualmente il WPML definitivo dai waypoint già letti e validati.
  # Aggiunge gli elementi fissi che Llama non genera, salva i due XML e crea il KMZ.
- def crea_kmz_xml(waypoints):
+ def crea_kmz_xml(waypoints, payload_index):
     OUT.mkdir(exist_ok=True)
     cartella = OUT / "wpmz"  # La struttura interna del KMZ deve avere la cartella wpmz/.
     cartella.mkdir(parents=True, exist_ok=True)
@@ -584,7 +787,7 @@ def xmlpipeline(prompt):
     aggiungi_wpml(drone_info, "droneEnumValue", DRONE_ENUM)
     payload_info = etree.SubElement(config, wpml("payloadInfo"))
     aggiungi_wpml(payload_info, "payloadEnumValue", PAYLOAD_ENUM)
-    aggiungi_wpml(payload_info, "payloadPositionIndex", PAYLOAD_INDEX)
+    aggiungi_wpml(payload_info, "payloadPositionIndex", payload_index)
 
     # Folder contiene i dati generali della wayline e tutti i Placemark.
     folder = etree.SubElement(documento, kml("Folder"))
@@ -641,16 +844,16 @@ def xmlpipeline(prompt):
 
  # Prima abbiamo definito le funzioni, ora le usiamo effettivamente
  prompt_completo = (
-    get_prompt_xml(KML_NS, WPML_NS)
+    get_prompt_xml(KML_NS, WPML_NS) + units_rules()
     + "\nNOW FOLLOWS THE MISSION INFORMATION TO BE GENERATED:\n"
     + prompt
  )
 
  xml_generato = interroga_llama(prompt_completo)
  
- waypoints = leggi_placemarks(xml_generato)  # Converte l'XML in dati Python validati.
+ waypoints, payload_index = leggi_placemarks(xml_generato)  # Converte l'XML in dati Python validati.
 
- waylines = crea_kmz_xml(waypoints)  # Completa il WPML e comprime i file in KMZ.
+ waylines = crea_kmz_xml(waypoints, payload_index)  # Completa il WPML e comprime i file in KMZ.
 
  mission_xml= wpml_to_mission(waylines) #Crea la missione vera e propria
 
@@ -1250,7 +1453,7 @@ def wpmlpipeline(prompt):
  
     
  prompt_completo = (
-    get_prompt_wpml(KML_NS, WPML_NS)
+    get_prompt_wpml(KML_NS, WPML_NS) + units_rules()
     + "\nNOW FOLLOWS THE MISSION INFORMATION TO BE GENERATED:\n"
     + prompt
  )     
