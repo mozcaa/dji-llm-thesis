@@ -40,6 +40,14 @@ from config import (
     MAX_SPEED, MAX_ALTITUDE
 )
 
+#Eccezione personalizzata che permette di conservare sia il messaggio di errore sia la risposta originale dell'LLM.
+class PipelineError(ValueError):
+
+    def __init__(self, message, raw_response):
+
+        super().__init__(message) #Inizializza la classe padre con il messaggio di errore.
+        self.raw_response = raw_response  #Salva la risposta originale dell'LLM come attributo dell'eccezione, utile per la valutazione semantica nel benchmark.
+
 ACTION_SCHEMAS = { #Definito fuori dalla funzione json perchè ci torna utile anche per la pipeline XML
     "takePhoto": {
         "payloadPositionIndex": {"type": "integer", "enum": PAYLOAD_INDICES},
@@ -235,26 +243,40 @@ def jsonpipeline(prompt):
     + prompt
  )
 
+ #Interroga l'LLM utilizzando il JSON Schema.
  json_generato = interroga_llama(
     prompt_completo, MISSION_SCHEMA_JSON
  )
 
  print(json_generato)
 
- mission_data = json.loads(json_generato, parse_float=numero_finito_json, parse_constant=numero_finito_json)  #Trasforma la stringa JSON in dizionari/liste Python.
-
  try:
-    validate(instance=mission_data, schema=MISSION_SCHEMA_JSON)
+    
+    mission_data = json.loads( #Converte la risposta JSON in un dizionario Python.
+        json_generato,
+        parse_float=numero_finito_json,
+        parse_constant=numero_finito_json
+    )
+
+    
+    validate(instance=mission_data, schema=MISSION_SCHEMA_JSON) #Verifica che il dizionario rispetti lo schema JSON.
+
+    
+    mission_json = mission_from_dict(mission_data) #Ricostruisce l'oggetto Mission a partire dal dizionario validato.
+
+    return mission_json
 
  except ValidationError as errore:
-    percorso = ".".join(str(x) for x in errore.absolute_path)
 
-    raise ValueError(
-        f"Schema JSON non valido in {percorso}: {errore.message}"
-    ) from errore
+    
+    percorso = ".".join(str(x) for x in errore.absolute_path) #Ricostruisce il percorso del campo che ha causato l'errore.
 
- mission_json = mission_from_dict(mission_data)  #Ricostruisce l'oggetto Mission usato dal progetto.
- return mission_json
+    
+    raise PipelineError(f"Schema JSON non valido in {percorso}: {errore.message}", json_generato) from errore #Propaga l'errore conservando anche la risposta originale dell'LLM.
+
+ except ValueError as errore:
+    #Conserva la risposta originale per il benchmark.
+    raise PipelineError(str(errore), json_generato) from errore
 
 
 
@@ -851,17 +873,28 @@ def xmlpipeline(prompt):
     + prompt
  )
 
- xml_generato = interroga_llama(prompt_completo)
+
+ xml_generato = interroga_llama(prompt_completo)#Interroga l'LLM per ottenere l'XML intermedio.
 
  print(xml_generato)
- 
- waypoints, payload_index = leggi_placemarks(xml_generato)  # Converte l'XML in dati Python validati.
 
- waylines = crea_kmz_xml(waypoints, payload_index)  # Completa il WPML e comprime i file in KMZ.
+ try:
+    
+    waypoints, payload_index = leggi_placemarks(xml_generato)#Valida l'XML intermedio ed estrae i waypoint e il payload globale.
 
- mission_xml= wpml_to_mission(waylines) #Crea la missione vera e propria
+    
+    waylines = crea_kmz_xml(waypoints, payload_index)#Completa il WPML aggiungendo gli elementi mancanti tramite Python.
 
- return mission_xml
+    
+    mission_xml = wpml_to_mission(waylines)#Ricostruisce l'oggetto Mission utilizzato dal planner.
+
+    return mission_xml
+
+ except (ValueError, etree.XMLSyntaxError, etree.DocumentInvalid) as errore:
+
+    #Intercetta gli errori di sintassi, validazione e conversione.
+    #Propaga l'errore conservando la risposta originale dell'LLM, così da permettere al benchmark di analizzare i campi recuperabili.
+    raise PipelineError(str(errore), xml_generato) from errore
 
 
 
@@ -1465,23 +1498,32 @@ def wpmlpipeline(prompt):
     + prompt
  )     
 
- wpml_generato = interroga_llama(prompt_completo)
- print(wpml_generato)
- 
- wpml_generato = wpml_generato.strip()
+ raw_response = interroga_llama(prompt_completo)#Interroga l'LLM per ottenere il documento WPML completo.
 
- if( wpml_generato.startswith("```")):
-     wpml_generato= wpml_generato.split("\n",1)[1]
+ print(raw_response)
 
- if( wpml_generato.endswith("```")):
-     wpml_generato = wpml_generato.rsplit("```",1)[0]
+ try:
+    #Utilizza una copia della risposta per il parsing,mantenendo invariata la risposta originale.
+    wpml_generato = raw_response.strip()
 
- wpml_generato = wpml_generato.strip()
+    if wpml_generato.startswith("```"):#Rimuove eventuali delimitatori Markdown aggiunti dall'LLM.
+        wpml_generato = wpml_generato.split("\n", 1)[1]
 
- wpml_testato = valida_wpml(wpml_generato) #returna la di waylines root
- mission_wpml= wpml_to_mission(wpml_testato)
+    if wpml_generato.endswith("```"):
+        wpml_generato = wpml_generato.rsplit("```", 1)[0]
 
- return mission_wpml
+    wpml_generato = wpml_generato.strip()
+
+    wpml_testato = valida_wpml(wpml_generato)#Verifica la validità del documento WPML generato.
+
+    mission_wpml = wpml_to_mission(wpml_testato)#Ricostruisce l'oggetto Mission a partire dal WPML validato.
+
+    return mission_wpml
+
+ except (ValueError, etree.XMLSyntaxError, etree.DocumentInvalid) as errore:
+    #Intercetta gli errori prodotti durante la validazione del WPML.
+    #Conserva la risposta originale, senza le modifiche effettuate durante la preparazione del documento per il parsing.
+    raise PipelineError(str(errore), raw_response) from errore
  
 
 

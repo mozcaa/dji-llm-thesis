@@ -1,0 +1,298 @@
+{
+    "easy": [
+        {
+            "id": "E01",
+            "prompts": {
+                "P1": "Generate a mission consisting of exactly two waypoints to be visited in the specified order.\nWP0: latitude 43.10876, longitude 12.38830, altitude 20 meters, speed 3 m/s. No actions.\nWP1: latitude 43.10879, longitude 12.38835, altitude 25 meters, speed 4 m/s. Execute hover with hoverTime set to 5 seconds.\nUse payload index 0. Do not add any other waypoints or actions.",
+                "P2": "Generate a mission consisting of exactly two waypoints to be visited in the specified order.\nAt waypoint number 0, located at latitude 43.10876 and longitude 12.38830, use an altitude of 20 meters and a speed of 3 m/s. Do not perform any actions at this point.\nAt waypoint number 1, located at latitude 43.10879 and longitude 12.38835, use an altitude of 25 meters and a speed of 4 m/s. Once the drone reaches this point, remain stationary for 5 seconds.\nUse payload index 0. Do not add any other waypoints or actions."
+            },
+            "expected": {
+                "payloadIndex": 0,
+                "waypoints": [
+                    {
+                        "lat": 43.10876,
+                        "lon": 12.38830,
+                        "quote": 20,
+                        "speed": 3,
+                        "actions": []
+                    },
+                    {
+                        "lat": 43.10879,
+                        "lon": 12.38835,
+                        "quote": 25,
+                        "speed": 4,
+                        "actions": [
+                            {
+                                "action_type": "hover",
+                                "parameters": {
+                                    "hoverTime": 5
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E02",
+            "prompts": {
+                "P1": "Generate a mission consisting of exactly one waypoint.\nWP0: latitude 43.10910, longitude 12.38870, altitude 30 meters, speed 5 m/s. Execute takePhoto with fileSuffix \"survey\" and payloadPositionIndex set to 1.\nUse payload index 1. Do not add any other waypoints or actions.",
+                "P2": "Generate a mission consisting of exactly one waypoint.\nThe waypoint is located at latitude 43.10910 and longitude 12.38870, with an altitude of 30 meters and a speed of 5 m/s. Once the drone reaches this point, take a photograph with the suffix \"survey\" using the camera with index 1.\nUse payload index 1. Do not add any other waypoints or actions."
+            },
+            "expected": {
+                "payloadIndex": 1,
+                "waypoints": [
+                    {
+                        "lat": 43.10910,
+                        "lon": 12.38870,
+                        "quote": 30,
+                        "speed": 5,
+                        "actions": [
+                            {
+                                "action_type": "takePhoto",
+                                "parameters": {
+                                    "fileSuffix": "survey",
+                                    "payloadPositionIndex": 1
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E03",
+            "prompts": {
+                "P1": "Generate a mission consisting of exactly two waypoints to be visited in the specified order.\nWP0: latitude 43.10925, longitude 12.38890, altitude 35 meters, speed 4.5 m/s. Execute rotateYaw with aircraftHeading set to -45 degrees.\nWP1: latitude 43.10930, longitude 12.38895, altitude 40 meters, speed 6 m/s. No actions.\nUse payload index 0. Do not add any other waypoints or actions.",
+                "P2": "Generate a mission consisting of exactly two waypoints to be visited in the specified order.\nAt waypoint number 0, located at latitude 43.10925 and longitude 12.38890, use an altitude of 35 meters and a speed of 4.5 m/s. Once the drone reaches this point, turn the drone to an absolute heading of -45 degrees.\nAt waypoint number 1, located at latitude 43.10930 and longitude 12.38895, use an altitude of 40 meters and a speed of 6 m/s. Do not perform any actions at this point.\nUse payload index 0. Do not add any other waypoints or actions."
+            },
+            "expected": {
+                "payloadIndex": 0,
+                "waypoints": [
+                    {
+                        "lat": 43.10925,
+                        "lon": 12.38890,
+                        "quote": 35,
+                        "speed": 4.5,
+                        "actions": [
+                            {
+                                "action_type": "rotateYaw",
+                                "parameters": {
+                                    "aircraftHeading": -45
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "lat": 43.10930,
+                        "lon": 12.38895,
+                        "quote": 40,
+                        "speed": 6,
+                        "actions": []
+                    }
+                ]
+            }
+        }
+    ],
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    "medium": [
+        {
+            "id": "M01",
+            "prompts": {
+                "P1": "Generate a mission consisting of exactly three waypoints to be visited in the specified order.\nWP0: latitude 43.10876, longitude 12.38830, altitude 20 meters, speed 3 m/s. Execute hover with hoverTime set to 5 seconds.\nWP1: latitude 43.10879, longitude 12.38835, altitude 25 meters, speed 4 m/s. Execute takePhoto with fileSuffix \"medium\" and payloadPositionIndex set to 0. In this same waypoint, execute focus with focusX and focusY both set to 0.7 and payloadPositionIndex set to 0.\nWP2: latitude 43.10882, longitude 12.38840, altitude 30 meters, speed 5 m/s. Execute focus with focusX and focusY both set to 0.5 and payloadPositionIndex set to 0.\nUse payload index 0. Do not add any other waypoints or actions.",
+                "P2": "Generate a mission consisting of exactly three waypoints to be visited in the specified order.\nThe first waypoint is located at latitude 43.10876 and longitude 12.38830, with an altitude of 20 meters and a speed of 3 m/s. Once the drone reaches this point, remain stationary for 5 seconds.\nThe second waypoint is located at latitude 43.10879 and longitude 12.38835, with an altitude of 25 meters and a speed of 4 m/s. Take a photograph with the suffix \"medium\" using the camera with index 0. Then, using the same camera, focus on the image at normalized horizontal and vertical coordinates of 0.7 and 0.7.\nThe third waypoint is located at latitude 43.10882 and longitude 12.38840, with an altitude of 30 meters and a speed of 5 m/s. Using the camera with index 0, focus on the center of the image at normalized coordinates 0.5 and 0.5.\nUse payload index 0. Do not add any other waypoints or actions."
+            },
+            "expected": {
+                "payloadIndex": 0,
+                "waypoints": [
+                    {
+                        "lat": 43.10876,
+                        "lon": 12.38830,
+                        "quote": 20,
+                        "speed": 3,
+                        "actions": [
+                            {
+                                "action_type": "hover",
+                                "parameters": {
+                                    "hoverTime": 5
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "lat": 43.10879,
+                        "lon": 12.38835,
+                        "quote": 25,
+                        "speed": 4,
+                        "actions": [
+                            {
+                                "action_type": "takePhoto",
+                                "parameters": {
+                                    "fileSuffix": "medium",
+                                    "payloadPositionIndex": 0
+                                }
+                            },
+                            {
+                                "action_type": "focus",
+                                "parameters": {
+                                    "focusX": 0.7,
+                                    "focusY": 0.7,
+                                    "payloadPositionIndex": 0
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "lat": 43.10882,
+                        "lon": 12.38840,
+                        "quote": 30,
+                        "speed": 5,
+                        "actions": [
+                            {
+                                "action_type": "focus",
+                                "parameters": {
+                                    "focusX": 0.5,
+                                    "focusY": 0.5,
+                                    "payloadPositionIndex": 0
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ],
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+    "hard": [
+        {
+            "id": "H01",
+            "prompts": {
+                "P1": "Generate a mission consisting of exactly four waypoints to be visited in the specified order. Use payloadIndex 0.\nWP0: latitude 43.10876, longitude 12.38830, altitude 20 meters, speed 18 km/h. Execute hover with hoverTime set to 5 seconds.\nWP1: latitude 43.10879, longitude 12.38835. Use twice the altitude of WP0 and a speed of 6 m/s. Execute gimbalRotate in absoluteAngle mode, enabling both pitch and yaw, with a pitch angle of -30 degrees, a yaw angle of 45 degrees relative to north and payloadPositionIndex set to 0. Then execute takePhoto with fileSuffix \"hard\" and payloadPositionIndex set to 1.\nWP2: latitude 43.10882, longitude 12.38840, altitude 30 meters, speed 14.4 km/h. Execute zoom with focalLength set to 48 mm and payloadPositionIndex set to 0.\nWP3: latitude 43.10885, longitude 12.38845, altitude 25 meters. Use half the speed of WP1. Execute rotateYaw with aircraftHeading set to 90 degrees.\nDo not add any other waypoints or actions.",
+                "P2": "Generate a mission consisting of exactly four waypoints to be visited in the specified order. Use payload index 0.\nThe first waypoint is located at latitude 43.10876 and longitude 12.38830, with an altitude of 20 meters and a speed of 18 km/h. Once the drone reaches this point, remain stationary for 5 seconds.\nThe second waypoint is located at latitude 43.10879 and longitude 12.38835. Use twice the altitude of the first waypoint and a speed of 6 m/s. Orient the gimbal of the camera with index 0 to 30 degrees below the horizontal and 45 degrees clockwise from north, using absolute angles. Then take a photograph with the suffix \"hard\" using the camera with index 1.\nThe third waypoint is located at latitude 43.10882 and longitude 12.38840, with an altitude of 30 meters and a speed of 14.4 km/h. Zoom in using the camera with index 0 by setting the focal length to 48 mm.\nThe fourth waypoint is located at latitude 43.10885 and longitude 12.38845, with an altitude of 25 meters. Use half the speed of the second waypoint. Turn the drone to an absolute heading of 90 degrees.\nDo not add any other waypoints or actions."
+            },
+            "expected": {
+                "payloadIndex": 0,
+                "waypoints": [
+                    {
+                        "lat": 43.10876,
+                        "lon": 12.38830,
+                        "quote": 20,
+                        "speed": 5,
+                        "actions": [
+                            {
+                                "action_type": "hover",
+                                "parameters": {
+                                    "hoverTime": 5
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "lat": 43.10879,
+                        "lon": 12.38835,
+                        "quote": 40,
+                        "speed": 6,
+                        "actions": [
+                            {
+                                "action_type": "gimbalRotate",
+                                "parameters": {
+                                    "payloadPositionIndex": 0,
+                                    "gimbalRotateMode": "absoluteAngle",
+                                    "gimbalPitchRotateEnable": 1,
+                                    "gimbalPitchRotateAngle": -30,
+                                    "gimbalYawRotateEnable": 1,
+                                    "gimbalYawRotateAngle": 45
+                                }
+                            },
+                            {
+                                "action_type": "takePhoto",
+                                "parameters": {
+                                    "fileSuffix": "hard",
+                                    "payloadPositionIndex": 1
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "lat": 43.10882,
+                        "lon": 12.38840,
+                        "quote": 30,
+                        "speed": 4,
+                        "actions": [
+                            {
+                                "action_type": "zoom",
+                                "parameters": {
+                                    "focalLength": 48,
+                                    "payloadPositionIndex": 0
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "lat": 43.10885,
+                        "lon": 12.38845,
+                        "quote": 25,
+                        "speed": 3,
+                        "actions": [
+                            {
+                                "action_type": "rotateYaw",
+                                "parameters": {
+                                    "aircraftHeading": 90
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ]
+}

@@ -115,10 +115,20 @@
 - Definite 6 missioni e testate.
 - Abbassata scala difficoltà
 
+- 14/12/2026
+- Rivisti i prompt delle pipeline XML e WPML, migliorando le istruzioni relative alle velocità globali, alle conversioni delle unità di misura e alle operazioni matematiche. Permangono alcuni errori semantici, che verranno valutati nel benchmark.
+- Definita la struttura del dataset JSON per il benchmark1, suddiviso in tre livelli di difficoltà (Easy, Medium, Hard), con due formulazioni per scenario (Technical e Natural) e una ground truth condivisa.
+- Predisposti i primi cinque scenari di sviluppo: E01, E02, E03, M01 e H01.
+- Individuati quattro modelli candidati per il benchmark: LFM2.5 1.2B, MiniCPM5 2B, Qwen3.5 4B e Qwen3.5 9B, sulla base delle indicazioni del professore.
+
+- 15/12/2026
+- Introdotta l'eccezione personalizzata PipelineError, derivata da ValueError, per conservare la risposta originale dell'LLM in caso di fallimento della validazione strutturale.
+- Avviata l'implementazione di benchmark.py, definendo i cicli di iterazione sui modelli, sulle pipeline, sulle difficoltà, sugli scenari e sulle formulazioni dei prompt.
 
 
 ### Next steps
 
-- Primo benchmark
+- Primo benchmark, metriche da implementare presenti nel quaderno.
+- Implemetare meccanisco di richiesta spiegazioni e rifiuto missioni
 - Implementare metriche automatiche per valutare la fedeltà delle missioni alle richieste.
 - Testare la generazione di missioni 
