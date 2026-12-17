@@ -17,7 +17,7 @@ from mission import Mission, print_mission, create_empty_mission, Waypoint, ACTI
 
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
-MODELLO = "qwen3.5:9b-q4_K_M" #qwen3.5:4b-q4_K_M
+MODELLO = "qwen3.5:4b-q4_K_M" #qwen3.5:9b-q4_K_M
 OUT = Path("out")  # Cartella in cui salvare i file generati.
 
 # URI dei due namespace usati nei file DJI: KML per i punti, WPML per i parametri del drone.
@@ -48,7 +48,7 @@ class PipelineError(ValueError):
         super().__init__(message) #Inizializza la classe padre con il messaggio di errore.
         self.raw_response = raw_response  #Salva la risposta originale dell'LLM come attributo dell'eccezione, utile per la valutazione semantica nel benchmark.
 
-ACTION_SCHEMAS = { #Definito fuori dalla funzione json perchè ci torna utile anche per la pipeline XML
+ACTION_SCHEMAS = { #Definito fuori dalla funzione json perchè ci torna utile anche per le altre pipeline
     "takePhoto": {
         "payloadPositionIndex": {"type": "integer", "enum": PAYLOAD_INDICES},
         "fileSuffix": {"type": "string", "maxLength": MAX_FILE_SUFFIX_LENGTH},

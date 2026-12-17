@@ -125,6 +125,11 @@
 - Introdotta l'eccezione personalizzata PipelineError, derivata da ValueError, per conservare la risposta originale dell'LLM in caso di fallimento della validazione strutturale.
 - Avviata l'implementazione di benchmark.py, definendo i cicli di iterazione sui modelli, sulle pipeline, sulle difficoltà, sugli scenari e sulle formulazioni dei prompt.
 
+- 16/12/2026
+- Migliorate le metriche di valutazione del primo benchmark, passando da LCS a penalizzazione indice azioni.
+- Continuato lo sviluppo di benchmark1.py con aggiunta controllo azioni e parametri.
+- Creazione PDF metriche.
+
 
 ### Next steps
 
