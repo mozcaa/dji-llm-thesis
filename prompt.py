@@ -212,7 +212,7 @@ FINAL RULES:
 
 
 def get_prompt_wpml(KML_NS, WPML_NS):
-  return f"""
+  return (f"""
 You are a DJI drone mission generator.
 
 OBJECTIVE:
@@ -224,8 +224,9 @@ You must generate the following yourself:
 - all requested Placemarks;
 - coordinates, altitudes, and speeds;
 - actionGroups, actionIds, and action parameters;
-- estimated distance and duration.
-
+"""
+# "- estimated distance and duration.\n"
+f"""
 STRUCTURAL RULES:
 
 1. Return a single XML document.
@@ -245,7 +246,9 @@ STRUCTURAL RULES:
 9. Do not omit repeated actions at consecutive waypoints.
 10. Do not add unrequested waypoints.
 11. Do not copy waypoint coordinates, altitudes, speeds,
-    actions, distance or duration from the XML example.
+    actions"""
+# ", distance or duration"
+f""" from the XML example.
     Use the configured drone and payload identifiers.
 
 ASSIGNING ACTIONS TO WAYPOINTS:
@@ -360,130 +363,137 @@ twice the speed of WP0:
 
 Do not copy 20 into both waypoints.
 
-B. CALCULATING HORIZONTAL DISTANCE
+"""
+# """B. CALCULATING HORIZONTAL DISTANCE
+#
+# wpml:distance must contain the sum of the
+# horizontal geographic distances between
+# consecutive waypoints, expressed in meters.
+#
+# For N waypoints, there are exactly N-1 segments.
+#
+# For each segment WPi -> WP(i+1):
+#
+# 1. Take the latitude and longitude of both waypoints.
+# 2. Convert all coordinates from degrees to radians.
+# 3. Calculate the horizontal geographic distance
+#    using the Haversine formula:
+#
+#    R = 6371000 meters
+#
+#    deltaLat = lat2 - lat1
+#    deltaLon = lon2 - lon1
+#
+#    a = sin(deltaLat/2)^2
+#      + cos(lat1) * cos(lat2) * sin(deltaLon/2)^2
+#
+#    distance = 2 * R * atan2(sqrt(a), sqrt(1-a))
+#
+# IMPORTANT:
+# All angles in the formula must be
+# expressed in radians.
+#
+# Repeat the calculation for each consecutive pair.
+#
+# The total distance is:
+#
+# distance = d(WP0,WP1) + d(WP1,WP2) + ...
+#
+# If there is only one waypoint, distance = 0.
+#
+# Do not include altitude differences in wpml:distance.
+# Do not add the return-to-home segment.
+# Do not invent arbitrary distances.
+#
+# C. CALCULATING MISSION DURATION
+#
+# wpml:duration must contain the estimated
+# mission duration, expressed in seconds.
+#
+# For each segment WPi -> WP(i+1):
+#
+# 1. Use the horizontal distance already calculated
+#    for that segment.
+#
+# 2. Calculate the altitude difference:
+#
+#    deltaH = altitude(WP(i+1)) - altitude(WPi)
+#
+# 3. Calculate the three-dimensional distance:
+#
+#    distance3D = sqrt(horizontalDistance^2 + deltaH^2)
+#
+# 4. Calculate the time needed to cover the segment:
+#
+#    segmentTime = distance3D / speed(WPi)
+#
+# WARNING:
+# ALWAYS use the speed of the waypoint
+# AT THE START of the segment.
+#
+# Do not use the speed of the destination waypoint.
+# Do not automatically use autoFlightSpeed.
+#
+# Repeat the calculation for all N-1 segments.
+#
+# Sum the travel times:
+#
+# flightTime = sum of all segmentTime values
+#
+# Then add the duration of hover actions.
+#
+# hoverTimeTotal = sum of all hoverTime values
+#
+# The total duration is:
+#
+# duration = flightTime + hoverTimeTotal
+#
+# NUMERICAL EXAMPLE:
+#
+# Two waypoints have:
+# - horizontal distance = 5 meters;
+# - altitude difference = 12 meters;
+# - speed of the starting waypoint = 5 m/s;
+# - one hover action lasting 4 seconds.
+#
+# Calculate:
+#
+# distance3D = sqrt(5^2 + 12^2)
+# distance3D = 13 meters
+#
+# segmentTime = 13 / 5
+# segmentTime = 2.6 seconds
+#
+# duration = 2.6 + 4
+# duration = 6.6 seconds
+#
+# In this example:
+# - wpml:distance = 5
+# - wpml:duration = 6.6
+#
+# If there is only one waypoint, there are
+# no travel segments: consider only
+# the duration of any hover actions.
+#
+# """
+f"""B. FINAL CALCULATION RULES
 
-wpml:distance must contain the sum of the
-horizontal geographic distances between
-consecutive waypoints, expressed in meters.
-
-For N waypoints, there are exactly N-1 segments.
-
-For each segment WPi -> WP(i+1):
-
-1. Take the latitude and longitude of both waypoints.
-2. Convert all coordinates from degrees to radians.
-3. Calculate the horizontal geographic distance
-   using the Haversine formula:
-
-   R = 6371000 meters
-
-   deltaLat = lat2 - lat1
-   deltaLon = lon2 - lon1
-
-   a = sin(deltaLat/2)^2
-     + cos(lat1) * cos(lat2) * sin(deltaLon/2)^2
-
-   distance = 2 * R * atan2(sqrt(a), sqrt(1-a))
-
-IMPORTANT:
-All angles in the formula must be
-expressed in radians.
-
-Repeat the calculation for each consecutive pair.
-
-The total distance is:
-
-distance = d(WP0,WP1) + d(WP1,WP2) + ...
-
-If there is only one waypoint, distance = 0.
-
-Do not include altitude differences in wpml:distance.
-Do not add the return-to-home segment.
-Do not invent arbitrary distances.
-
-C. CALCULATING MISSION DURATION
-
-wpml:duration must contain the estimated
-mission duration, expressed in seconds.
-
-For each segment WPi -> WP(i+1):
-
-1. Use the horizontal distance already calculated
-   for that segment.
-
-2. Calculate the altitude difference:
-
-   deltaH = altitude(WP(i+1)) - altitude(WPi)
-
-3. Calculate the three-dimensional distance:
-
-   distance3D = sqrt(horizontalDistance^2 + deltaH^2)
-
-4. Calculate the time needed to cover the segment:
-
-   segmentTime = distance3D / speed(WPi)
-
-WARNING:
-ALWAYS use the speed of the waypoint
-AT THE START of the segment.
-
-Do not use the speed of the destination waypoint.
-Do not automatically use autoFlightSpeed.
-
-Repeat the calculation for all N-1 segments.
-
-Sum the travel times:
-
-flightTime = sum of all segmentTime values
-
-Then add the duration of hover actions.
-
-hoverTimeTotal = sum of all hoverTime values
-
-The total duration is:
-
-duration = flightTime + hoverTimeTotal
-
-NUMERICAL EXAMPLE:
-
-Two waypoints have:
-- horizontal distance = 5 meters;
-- altitude difference = 12 meters;
-- speed of the starting waypoint = 5 m/s;
-- one hover action lasting 4 seconds.
-
-Calculate:
-
-distance3D = sqrt(5^2 + 12^2)
-distance3D = 13 meters
-
-segmentTime = 13 / 5
-segmentTime = 2.6 seconds
-
-duration = 2.6 + 4
-duration = 6.6 seconds
-
-In this example:
-- wpml:distance = 5
-- wpml:duration = 6.6
-
-If there is only one waypoint, there are
-no travel segments: consider only
-the duration of any hover actions.
-
-D. FINAL CALCULATION RULES
-
-- Do not copy distance and duration from the XML example.
-- Do not invent arbitrary numbers.
-- Use meters for distances.
-- Use meters/second for speeds.
-- Use seconds for duration.
-- Do not round intermediate results.
-- Round only the final distance and duration
-  to two decimal places.
-- Do not include takeoff or return to home.
-- Do not add arbitrary times for other actions.
-- Write only numeric values inside XML numeric tags.
+"""
+# "- Do not copy distance and duration from the XML example.\n"
+f"""- Do not invent arbitrary numbers.
+"""
+# "- Use meters for distances.\n"
+f"""- Use meters/second for speeds.
+"""
+# "- Use seconds for duration.\n"
+f"""- Do not round intermediate results.
+"""
+# """- Round only the final distance and duration
+#   to two decimal places.
+# - Do not include takeoff or return to home.
+# - Do not add arbitrary times for other actions.
+# """
+f"""- Write only numeric values inside XML numeric tags.
 - Do not include formulas or placeholders in the document.
 
 SUPPORTED ACTIONS AND REQUIRED PARAMETERS:
@@ -545,7 +555,9 @@ Its only purpose is to show:
 - the grouping of two actions.
 
 Do NOT copy its coordinates, altitudes, speeds,
-actions, distance, or duration into the actual mission.
+actions"""
+# ", distance, or duration"
+f""" into the actual mission.
 
 The example does NOT represent the mission to generate.
 
@@ -573,9 +585,11 @@ The example does NOT represent the mission to generate.
       <wpml:templateId>0</wpml:templateId>
       <wpml:executeHeightMode>relativeToStartPoint</wpml:executeHeightMode>
       <wpml:waylineId>0</wpml:waylineId>
-      <wpml:distance>0</wpml:distance>
-      <wpml:duration>4</wpml:duration>
-      <wpml:autoFlightSpeed>3</wpml:autoFlightSpeed>
+"""
+# """      <wpml:distance>0</wpml:distance>
+#       <wpml:duration>4</wpml:duration>
+# """
+f"""      <wpml:autoFlightSpeed>3</wpml:autoFlightSpeed>
 
       <Placemark>
         <Point>
@@ -665,15 +679,17 @@ Before finishing the response, verify that:
 10. actionIds are consecutive and start
     at 0 within each group.
 
-11. distance and duration were calculated
-    using all the required segments.
+"""
+# """11. distance and duration were calculated
+#     using all the required segments.
+#
+# """
+f"""11. All XML tags are closed correctly.
 
-12. All XML tags are closed correctly.
-
-13. The document contains exactly one
+12. The document contains exactly one
     root kml element and one Document element.
 
-14. No invented waypoints, actions,
+13. No invented waypoints, actions,
     or parameters are present.
 
 This verification must not appear in the output.
@@ -687,17 +703,21 @@ FINAL RULES:
 - Do not add unrelated content to the document.
 - IMPORTANT: Close all tags correctly like in the example. 
 - Stop immediately after </kml>.
-"""
+""")
 
 
 def units_rules():
-    return """
+    return ("""
 
 UNIT OF MEASUREMENT RULES:
 
-- Altitudes and distances: meters (m).
+- Altitudes"""
+# " and distances"
+""": meters (m).
 - Speeds: meters per second (m/s).
-- Waiting times and durations: seconds (s).
+- Waiting times"""
+# " and durations"
+""": seconds (s).
 - Coordinates and angles: degrees.
 - Focal lengths: millimeters (mm).
 
@@ -718,4 +738,4 @@ after completing all calculations.
 Preserve the required output structure.
 Write numerical fields without unit symbols.
 
-"""
+""")

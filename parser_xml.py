@@ -95,8 +95,8 @@ def mission_to_kmz(mission, mission_name):
     etree.SubElement(folder, f"{{{wpml_ns}}}templateId").text = '0'  # Identificativo del template.
     etree.SubElement(folder, f"{{{wpml_ns}}}executeHeightMode").text = 'relativeToStartPoint'  # Quote relative al decollo.
     etree.SubElement(folder, f"{{{wpml_ns}}}waylineId").text = '0'  # Identificativo della traiettoria.
-    etree.SubElement(folder, f"{{{wpml_ns}}}distance").text = str(mission.total_distance())  # Distanza totale.
-    etree.SubElement(folder, f"{{{wpml_ns}}}duration").text = str(mission.total_time())  # Durata stimata.
+    # etree.SubElement(folder, f"{{{wpml_ns}}}distance").text = str(mission.total_distance())  # Distanza totale.
+    # etree.SubElement(folder, f"{{{wpml_ns}}}duration").text = str(mission.total_time())  # Durata stimata.
     etree.SubElement(folder, f"{{{wpml_ns}}}autoFlightSpeed").text = str(initial_speed)  # Velocità generale di riferimento.
 
     for waypoint in mission.waypoints:

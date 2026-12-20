@@ -149,7 +149,7 @@ def interroga_llama(prompt, schema=None):
     print("Motivo terminazione:", result.get("done_reason"))  # Perché il modello ha terminato (stop, length, ecc.).
     print("Token prompt:", result.get("prompt_eval_count"))  # Numero di token del prompt elaborati dal modello.
     print("Token generati:", result.get("eval_count"))  # Numero di token prodotti durante la generazione.
-    print("Durata (s):", result.get("eval_duration", 0) / 1e9)  # Tempo impiegato a generare i token, in secondi.
+    print("Durata (ms):", result.get("eval_duration", 0) / 1e6)  # Tempo impiegato a generare i token, in msecondi.
     print("Caratteri thinking:", len(result.get("thinking") or ""))  # Numero di caratteri del ragionamento restituito.
     print("Caratteri response:", len(result.get("response") or ""))  # Numero di caratteri della risposta finale.
     print("")
@@ -815,12 +815,12 @@ def xmlpipeline(prompt):
 
     # Folder contiene i dati generali della wayline e tutti i Placemark.
     folder = etree.SubElement(documento, kml("Folder"))
-    distanza, durata = calcola_distanza_e_durata(waypoints)  # Valori stimati dai tratti e dagli hover.
+    # distanza, durata = calcola_distanza_e_durata(waypoints)  # Valori stimati dai tratti e dagli hover.
     aggiungi_wpml(folder, "templateId", 0)
     aggiungi_wpml(folder, "executeHeightMode", "relativeToStartPoint")
     aggiungi_wpml(folder, "waylineId", 0)
-    aggiungi_wpml(folder, "distance", distanza)
-    aggiungi_wpml(folder, "duration", durata)
+    # aggiungi_wpml(folder, "distance", distanza)
+    # aggiungi_wpml(folder, "duration", durata)
     aggiungi_wpml(folder, "autoFlightSpeed", waypoints[0]["speed"])
 
     # enumerate() fornisce sia il waypoint sia il suo indice, che scriviamo nel WPML.
@@ -1077,8 +1077,8 @@ def wpmlpipeline(prompt):
                 "templateId",
                 "executeHeightMode",
                 "waylineId",
-                "distance",
-                "duration",
+                # "distance",
+                # "duration",
                 "autoFlightSpeed"
             ):
                 try:
@@ -1105,11 +1105,11 @@ def wpmlpipeline(prompt):
 
                     #Distanza e durata possono essere zero, ma non negative o infinite.
                     #Non viene verificata l'effettiva correttezza del calcolo effettuato dall'LLM.
-                    elif campo in ("distance", "duration"):
-                        ai_value = float((element.text or "").strip())
-                        if not math.isfinite(ai_value) or ai_value < 0:
-                            isok = False
-                            problem += f"Invalid value for {campo}, generated value: {element.text}, expected a finite non-negative number; "
+                    # elif campo in ("distance", "duration"):
+                        # ai_value = float((element.text or "").strip())
+                        # if not math.isfinite(ai_value) or ai_value < 0:
+                            # isok = False
+                            # problem += f"Invalid value for {campo}, generated value: {element.text}, expected a finite non-negative number; "
 
                     #Controlla la velocità globale di riferimento della traiettoria.
                     elif campo == "autoFlightSpeed":
