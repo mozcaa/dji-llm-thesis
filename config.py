@@ -1,60 +1,78 @@
-
-
 #MISSION LIMITS
 
 #Geographic coordinates
-MIN_LAT = -90
-MAX_LAT = 90
-
-MIN_LON = -180
-MAX_LON = 180
+MIN_LAT=-90
+MAX_LAT=90
+MIN_LON=-180
+MAX_LON=180
 
 #Waypoint altitude and speed
-MIN_ALTITUDE = 0.1
-MIN_SPEED = 0.1
-
-#To be defined according to the actual drone
-#configuration and operational constraints.
-MAX_ALTITUDE = 100
-MAX_SPEED = 100
+MIN_ALTITUDE=0.1 #Metri.
+MAX_ALTITUDE=100
+MIN_SPEED=0.1 #Metri al secondo.
+MAX_SPEED=15
 
 
 #ACTION PARAMETERS
 
+MIN_FOCUS=0.0
+MAX_FOCUS=1.0
 
+MIN_GIMBAL_ANGLE=-180 #Gradi.
+MAX_GIMBAL_ANGLE=180
 
-MIN_FOCUS = 0.0
-MAX_FOCUS = 1.0
+MAX_FILE_SUFFIX_LENGTH=50 #Numero massimo di caratteri.
 
+MIN_HOVER_TIME=0 #Secondi. Il tempo deve essere maggiore di zero.
+MAX_HOVER_TIME=1500
 
-MIN_GIMBAL_ANGLE = -180
-MAX_GIMBAL_ANGLE = 180
+MIN_AIRCRAFT_HEADING=-180 #Gradi.
+MAX_AIRCRAFT_HEADING=180
 
-MAX_FILE_SUFFIX_LENGTH = 50
+MIN_FOCAL_LENGTH=0 #Millimetri. La lunghezza focale deve essere positiva.
 
-MIN_HOVER_TIME = 0
-MAX_HOVER_TIME = 100000
-
-#Aircraft yaw angle
-MIN_AIRCRAFT_HEADING = -180
-MAX_AIRCRAFT_HEADING = 180
-
-#Zoom focal length
-MIN_FOCAL_LENGTH = 0
-
-# Supported payload positions
-PAYLOAD_INDICES = [0, 1, 2]
+PAYLOAD_INDICES=[0,1,2] #Posizioni ammesse dal validatore.
 
 
 #DJI CONFIGURATION
 
+#Valori di prova da verificare sul drone e sulla fotocamera reali.
+DRONE_ENUM=60
+PAYLOAD_ENUM=42
+PAYLOAD_INDEX=0 #Posizione predefinita del payload.
 
-#Test configuration: verify with actual hardware.
-DRONE_ENUM = 60
-PAYLOAD_ENUM = 42
-PAYLOAD_INDEX = 0
-
-RTH_HEIGHT = 30
-TAKEOFF_SECURITY_HEIGHT = 30
+RTH_HEIGHT=30 #Quota di ritorno in metri.
+TAKEOFF_SECURITY_HEIGHT=30 #Quota di sicurezza al decollo in metri.
 
 
+#BENCHMARK
+
+EXPERIMENT="prova_01" #Nome della cartella dei risultati dentro generati.
+DATASET_VERSION="1.0" #Aggiorna quando modifica il dataset.
+PROMPT_VERSION="1.0" #Aggiorna quando modifica le istruzioni delle pipeline.
+
+SEEDS=[42,43,44,45,46] #Una generazione per ogni seed, a parità di modello, pipeline e prompt.
+SAMPLING_INTERVAL=0.2 #Intervallo in secondi tra le letture dei sensori.
+
+
+#OLLAMA
+
+RUNTIME="Ollama" #Il benchmark legge la versione dal server.
+TEMPERATURE=0.1 #Temperatura di generazione.
+NUM_CTX=16384 #Dimensione del contesto in token.
+NUM_PREDICT=-1 #Nessun limite fisso di token in uscita.
+THINK=False #Disabilita la modalità di ragionamento.
+KEEP_ALIVE="5m" #Tempo di inattività prima di scaricare il modello dalla memoria.
+TIMEOUT=1000 #Timeout della richiesta HTTP in secondi.
+
+
+#HARDWARE
+
+HARDWARE="PC"
+CPU="AMD Ryzen 7 3800X"
+GPU="NVIDIA GeForce RTX 2070"
+RAM=16 #GB installati.
+RAM_SPEED=2400 #MHz dichiarati.
+VRAM=8 #GB di memoria video.
+COOLING="Liquid cooling"
+OS="Windows 11"

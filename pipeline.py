@@ -1,7 +1,8 @@
-
 import json
 import math
 import zipfile
+import time
+import config as cfg
 from pathlib import Path
 
 import requests
@@ -18,6 +19,7 @@ from mission import Mission, print_mission, create_empty_mission, Waypoint, ACTI
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
 MODELLO = "qwen3.5:4b-q4_K_M" #qwen3.5:9b-q4_K_M
+SEED=None #Il benchmark imposta il seed prima di ogni generazione.
 OUT = Path("out")  # Cartella in cui salvare i file generati.
 
 # URI dei due namespace usati nei file DJI: KML per i punti, WPML per i parametri del drone.
@@ -43,10 +45,10 @@ from config import (
 #Eccezione personalizzata che permette di conservare sia il messaggio di errore sia la risposta originale dell'LLM.
 class PipelineError(ValueError):
 
-    def __init__(self, message, raw_response):
+    def __init__(self, message, full_AI_response):
 
         super().__init__(message) #Inizializza la classe padre con il messaggio di errore.
-        self.raw_response = raw_response  #Salva la risposta originale dell'LLM come attributo dell'eccezione, utile per la valutazione semantica nel benchmark.
+        self.full_AI_response = full_AI_response  #Salva la risposta originale dell'LLM come attributo dell'eccezione, utile per la valutazione semantica nel benchmark.
 
 ACTION_SCHEMAS = { #Definito fuori dalla funzione json perchè ci torna utile anche per le altre pipeline
     "takePhoto": {
@@ -126,48 +128,68 @@ def wpml(nome):
 
 #Funzione comune per l' interrogazione dell' AI
 
-def interroga_llama(prompt, schema=None):
+def interroga_llama(prompt, schema=None, benchmark=False):
     data = {
         "model": MODELLO,
         "prompt": prompt,
         "stream": False,  # Attende l'intera risposta, invece di riceverla a pezzi.
-        "options": {"temperature": 0.1, "num_ctx": 16384, "num_predict": -1}, 
-        "think": False,
+        "options":{"temperature":cfg.TEMPERATURE,"num_ctx":cfg.NUM_CTX,"num_predict":cfg.NUM_PREDICT},
+        "think":cfg.THINK,
     }
+
+    if benchmark:
+        data["keep_alive"]=cfg.KEEP_ALIVE #Mantiene il modello in memoria tra le prove.
+        if SEED is not None:
+            data["options"]["seed"]=SEED #Vale solo per la generazione corrente del benchmark.
 
     if schema is not None:
         # Ollama accetta JSON Schema, non XSD (unlucky).
         data["format"] = schema
 
     # La richiesta HTTP usa JSON anche se chiediamo a Llama di generare XML.
-    response = requests.post(OLLAMA_URL, json=data, timeout=1000)
+    response = requests.post(OLLAMA_URL, json=data, timeout=cfg.TIMEOUT)
 
     response.raise_for_status()  # Solleva un errore per risposte HTTP non riuscite.
 
     result = response.json()
-    print("")
-    print("Motivo terminazione:", result.get("done_reason"))  # Perché il modello ha terminato (stop, length, ecc.).
-    print("Token prompt:", result.get("prompt_eval_count"))  # Numero di token del prompt elaborati dal modello.
-    print("Token generati:", result.get("eval_count"))  # Numero di token prodotti durante la generazione.
-    print("Durata (ms):", result.get("eval_duration", 0) / 1e6)  # Tempo impiegato a generare i token, in msecondi.
-    print("Caratteri thinking:", len(result.get("thinking") or ""))  # Numero di caratteri del ragionamento restituito.
-    print("Caratteri response:", len(result.get("response") or ""))  # Numero di caratteri della risposta finale.
-    print("")
+    if not benchmark: #Evita di stampare le risposte durante le misurazioni.
+        print("")
+        print("Termination reason: :", result.get("done_reason"))  # Perché il modello ha terminato (stop, length, ecc.).
+        print("Prompt Tokens:", result.get("prompt_eval_count"))  # Numero di token del prompt elaborati dal modello.
+        print("Generated Tokens:", result.get("eval_count"))  # Numero di token prodotti durante la generazione.
+        print("Duration (ms):", result.get("eval_duration", 0) / 1e6)  # Tempo impiegato a generare i token, in msecondi.
+        print("Thinking characters:", len(result.get("thinking") or ""))  # Numero di caratteri del ragionamento restituito.
+        print("Response characters:", len(result.get("response") or ""))  # Numero di caratteri della risposta finale.
+        print("")
     # response.json() legge il JSON dell'API,, ["response"] estrae solo il testo prodotto da Llama.
-    return result.get("response","")
+    return result
 
 
-
-
-
-
+def risultato_benchmark(full_AI_response,mission=None,errore=None): #Usa gli stessi campi per tutte e tre le pipeline.
+    return {
+        "raw_answer":full_AI_response.get("response"), #Testo originale, prima della pulizia.
+        "mission_dict":mission.to_dict() if mission is not None else None,
+        "valid_structure":full_AI_response.get("valid_structure"), #None quando manca la risposta da validare.
+        "error":str(errore) if errore is not None else None,
+        "termination_reason":full_AI_response.get("done_reason"),
+        "prompt_tokens":full_AI_response.get("prompt_eval_count"),
+        "generated_tokens":full_AI_response.get("eval_count"),
+        "prompt_eval_cached_count":full_AI_response.get("prompt_eval_cached_count"),
+        "load_duration":full_AI_response.get("load_duration"), #Tutte le durate sono in nanosecondi.
+        "prompt_eval_duration":full_AI_response.get("prompt_eval_duration"),
+        "eval_duration":full_AI_response.get("eval_duration"),
+        "total_duration":full_AI_response.get("total_duration"), #Tempo riportato da Ollama.
+        "validation_duration":full_AI_response.get("validation_duration"),
+        "conversion_duration":full_AI_response.get("conversion_duration"),
+        "kmz_duration":None #Nessuna delle tre pipeline crea l'archivio KMZ durante il benchmark.
+    }
 
 
 #========================================================================================================================================
 #PIPELINE JSON
 #========================================================================================================================================
 
-def jsonpipeline(prompt):
+def jsonpipeline(prompt, benchmark):
 
  def numero_finito_json(testo): #passato a jsonload per rifiutare NaN e infinito
     numero = float(testo)
@@ -236,7 +258,7 @@ def jsonpipeline(prompt):
     "required": ["payloadIndex", "waypoints"],  #Campi obbligatori al livello della missione.
     "additionalProperties": False,
  }
-     
+
  prompt_completo = (
     units_rules()
     + "\nNOW FOLLOWS THE MISSION INFORMATION TO BE GENERATED:\n"
@@ -244,39 +266,57 @@ def jsonpipeline(prompt):
  )
 
  #Interroga l'LLM utilizzando il JSON Schema.
- json_generato = interroga_llama(
-    prompt_completo, MISSION_SCHEMA_JSON
+ full_AI_response = interroga_llama(
+    prompt_completo, MISSION_SCHEMA_JSON, benchmark=benchmark
  )
 
- print(json_generato)
+ json_generato = full_AI_response.get("response","")
+
+ if not benchmark:
+    print(json_generato)
 
  try:
-    
-    mission_data = json.loads( #Converte la risposta JSON in un dizionario Python.
-        json_generato,
-        parse_float=numero_finito_json,
-        parse_constant=numero_finito_json
-    )
 
-    
-    validate(instance=mission_data, schema=MISSION_SCHEMA_JSON) #Verifica che il dizionario rispetti lo schema JSON.
+    if benchmark:
+        full_AI_response["valid_structure"]=False #Diventa True solo dopo tutti i controlli.
+        inizio=time.perf_counter_ns()
+    try:
+        mission_data = json.loads( #Converte la risposta JSON in un dizionario Python.
+            json_generato,
+            parse_float=numero_finito_json,
+            parse_constant=numero_finito_json
+        )
 
-    
-    mission_json = mission_from_dict(mission_data) #Ricostruisce l'oggetto Mission a partire dal dizionario validato.
+        validate(instance=mission_data, schema=MISSION_SCHEMA_JSON) #Verifica che il dizionario rispetti lo schema JSON.
+    finally:
+        if benchmark:
+            full_AI_response["validation_duration"]=time.perf_counter_ns()-inizio #Anche se la validazione fallisce.
 
-    return mission_json
+    if benchmark:
+        full_AI_response["valid_structure"]=True #Un eventuale errore successivo riguarda la conversione.
+        inizio=time.perf_counter_ns()
+    try:
+        mission_json = mission_from_dict(mission_data) #Ricostruisce l'oggetto Mission a partire dal dizionario validato.
+    finally:
+        if benchmark:
+            full_AI_response["conversion_duration"]=time.perf_counter_ns()-inizio #Soltanto se si arriva alla conversione.
+
+    if benchmark: #Restituisce tutti i dati necessari per l'analisi.
+        return risultato_benchmark(full_AI_response,mission_json)
+
+    return mission_json #altrimenti vuol dire che è stata richiamata da server.py e serve al planner
 
  except ValidationError as errore:
 
-    
+
     percorso = ".".join(str(x) for x in errore.absolute_path) #Ricostruisce il percorso del campo che ha causato l'errore.
 
-    
-    raise PipelineError(f"Schema JSON non valido in {percorso}: {errore.message}", json_generato) from errore #Propaga l'errore conservando anche la risposta originale dell'LLM.
+
+    raise PipelineError(f"Schema JSON non valido in {percorso}: {errore.message}", full_AI_response) from errore #Propaga l'errore conservando anche la risposta originale dell'LLM.
 
  except ValueError as errore:
     #Conserva la risposta originale per il benchmark.
-    raise PipelineError(str(errore), json_generato) from errore
+    raise PipelineError(str(errore), full_AI_response) from errore
 
 
 
@@ -353,7 +393,7 @@ def wpml_to_mission(waylines):
 #PIPELINE XML
 #========================================================================================================================================
 
-def xmlpipeline(prompt):
+def xmlpipeline(prompt, benchmark):
 
  # Schema XSD per la struttura XML intermedia
  # "Placemarks" è un contenitore temporaneo: permette a Llama di restituire
@@ -434,7 +474,7 @@ def xmlpipeline(prompt):
 
 
  #Legge un singolo wpml:action generato dall'LLM e controlla i suoi parametri.
- 
+
  def leggi_azione(elemento, problem, isok, i, j): #i identifica il waypoint, j identifica l'azione all'interno del waypoint.
 
     figli = list(elemento)
@@ -558,10 +598,10 @@ def xmlpipeline(prompt):
     xml_generato = xml_generato.strip()
 
     if xml_generato.startswith("```"):
-        xml_generato = xml_generato.split("\n", 1)[1]
+        xml_generato = xml_generato.partition("\n")[2] #Evita IndexError se manca il carattere di nuova riga.
         xml_generato = xml_generato.rsplit("```", 1)[0]
 
-    
+
     parser = etree.XMLParser(resolve_entities=False, no_network=True)
 
     #Converte la stringa XML in un albero.
@@ -640,7 +680,7 @@ def xmlpipeline(prompt):
         speed = None
 
         #VALIDAZIONE DELLE COORDINATE
-  
+
         point = placemark.find(kml("Point"))
 
         if point is None:
@@ -681,7 +721,7 @@ def xmlpipeline(prompt):
                         if not (MIN_LON <= lon <= MAX_LON):
                             problem += f"WP{i}: Longitude out of range, generated value: {lon}, expected: [{MIN_LON}, {MAX_LON}]; "
                             isok = False
-        #VALIDAZIONE DELLA QUOTA  
+        #VALIDAZIONE DELLA QUOTA
 
         height_element = placemark.find(wpml("executeHeight"))
 
@@ -698,7 +738,7 @@ def xmlpipeline(prompt):
                 if not (MIN_ALTITUDE <= quota <= MAX_ALTITUDE):
                     problem += f"WP{i}: Altitude out of range, generated value: {quota}, expected: [{MIN_ALTITUDE}, {MAX_ALTITUDE}]; "
                     isok = False
-       
+
         #VALIDAZIONE DELLA VELOCITA'
         speed_element = placemark.find(wpml("waypointSpeed"))
 
@@ -716,7 +756,7 @@ def xmlpipeline(prompt):
                     problem += f"WP{i}: Speed out of range, generated value: {speed}, expected: [{MIN_SPEED}, {MAX_SPEED}]; "
                     isok = False
 
-        #VALIDAZIONE DELLE AZIONI  
+        #VALIDAZIONE DELLE AZIONI
 
         azioni = []
 
@@ -783,11 +823,12 @@ def xmlpipeline(prompt):
 
 
  # Costruisce manualmente il WPML definitivo dai waypoint già letti e validati.
- # Aggiunge gli elementi fissi che Llama non genera, salva i due XML e crea il KMZ.
+ # Completa l'albero WPML in memoria, senza comprimere o scrivere un KMZ.
  def crea_kmz_xml(waypoints, payload_index):
-    OUT.mkdir(exist_ok=True)
-    cartella = OUT / "wpmz"  # La struttura interna del KMZ deve avere la cartella wpmz/.
-    cartella.mkdir(parents=True, exist_ok=True)
+    if not benchmark: #Il benchmark non ha bisogno delle cartelle del planner.
+        OUT.mkdir(exist_ok=True)
+        cartella = OUT / "wpmz"  # La struttura interna del KMZ deve avere la cartella wpmz/.
+        cartella.mkdir(parents=True, exist_ok=True)
 
     # Element() crea la radice <kml>; SubElement() aggiunge i figli al documento.
     # nsmap serve a dichiarare i namespace KML e WPML nella serializzazione.
@@ -874,27 +915,44 @@ def xmlpipeline(prompt):
  )
 
 
- xml_generato = interroga_llama(prompt_completo)#Interroga l'LLM per ottenere l'XML intermedio.
+ full_AI_response = interroga_llama(prompt_completo,benchmark=benchmark)#Interroga l'LLM per ottenere l'XML intermedio.
 
- print(xml_generato)
+ xml_generato= full_AI_response.get("response","")
+
+ if not benchmark:
+    print(xml_generato)
 
  try:
-    
-    waypoints, payload_index = leggi_placemarks(xml_generato)#Valida l'XML intermedio ed estrae i waypoint e il payload globale.
 
-    
-    waylines = crea_kmz_xml(waypoints, payload_index)#Completa il WPML aggiungendo gli elementi mancanti tramite Python.
+    if benchmark:
+        full_AI_response["valid_structure"]=False #Diventa True solo dopo tutti i controlli.
+        inizio=time.perf_counter_ns()
+    try:
+        waypoints, payload_index = leggi_placemarks(xml_generato)#Valida l'XML intermedio ed estrae i waypoint e il payload globale.
+    finally:
+        if benchmark:
+            full_AI_response["validation_duration"]=time.perf_counter_ns()-inizio #Anche se la validazione fallisce.
 
-    
-    mission_xml = wpml_to_mission(waylines)#Ricostruisce l'oggetto Mission utilizzato dal planner.
+    if benchmark:
+        full_AI_response["valid_structure"]=True #Un eventuale errore successivo riguarda la conversione.
+        inizio=time.perf_counter_ns()
+    try:
+        waylines = crea_kmz_xml(waypoints, payload_index)#Completa il WPML aggiungendo gli elementi mancanti tramite Python.
+        mission_xml = wpml_to_mission(waylines)#Ricostruisce l'oggetto Mission utilizzato dal planner.
+    finally:
+        if benchmark:
+            full_AI_response["conversion_duration"]=time.perf_counter_ns()-inizio #Soltanto se si arriva alla conversione.
 
-    return mission_xml
+    if benchmark: #Restituisce tutti i dati necessari per l'analisi.
+        return risultato_benchmark(full_AI_response,mission_xml)
+
+    return mission_xml #altrimenti vuol dire che è stata richiamata da server.py e serve al planner
 
  except (ValueError, etree.XMLSyntaxError, etree.DocumentInvalid) as errore:
 
     #Intercetta gli errori di sintassi, validazione e conversione.
     #Propaga l'errore conservando la risposta originale dell'LLM, così da permettere al benchmark di analizzare i campi recuperabili.
-    raise PipelineError(str(errore), xml_generato) from errore
+    raise PipelineError(str(errore), full_AI_response) from errore
 
 
 
@@ -906,7 +964,7 @@ def xmlpipeline(prompt):
 #PIPELINE WPML
 #========================================================================================================================================
 
-valori_attesi = { #servono quando ci sono i for nella validazione strutturale, nella funzione valida_wpml 
+valori_attesi = { #servono quando ci sono i for nella validazione strutturale, nella funzione valida_wpml
     # MissionConfig
     "globalRTHHeight": RTH_HEIGHT,
     "flyToWaylineMode": "safely",
@@ -926,7 +984,7 @@ valori_attesi = { #servono quando ci sono i for nella validazione strutturale, n
 }
 
 
-def wpmlpipeline(prompt):
+def wpmlpipeline(prompt, benchmark):
 
  # Queste istruzioni spiegano al modello quali tag usare e gli mostrano un esempio.
  # Le due variabili nella f-string inseriscono gli URI dei namespace.
@@ -1490,52 +1548,78 @@ def wpmlpipeline(prompt):
         raise etree.DocumentInvalid(problem)
  #Fine funzione
 
- 
-    
+
+
  prompt_completo = (
     get_prompt_wpml(KML_NS, WPML_NS) + units_rules()
     + "\nNOW FOLLOWS THE MISSION INFORMATION TO BE GENERATED:\n"
     + prompt
- )     
+ )
 
- raw_response = interroga_llama(prompt_completo)#Interroga l'LLM per ottenere il documento WPML completo.
+ full_AI_response= interroga_llama(prompt_completo,benchmark=benchmark)#Interroga l'LLM per ottenere il documento WPML completo.
+ raw_response = full_AI_response.get("response","")
 
- print(raw_response)
+ if not benchmark:
+    print(raw_response)
 
  try:
-    #Utilizza una copia della risposta per il parsing,mantenendo invariata la risposta originale.
-    wpml_generato = raw_response.strip()
+    if benchmark:
+        full_AI_response["valid_structure"]=False #Diventa True solo dopo tutti i controlli.
+        inizio=time.perf_counter_ns()
+    try:
+        #Utilizza una copia della risposta per il parsing,mantenendo invariata la risposta originale.
+        wpml_generato = raw_response.strip()
 
-    if wpml_generato.startswith("```"):#Rimuove eventuali delimitatori Markdown aggiunti dall'LLM.
-        wpml_generato = wpml_generato.split("\n", 1)[1]
+        if wpml_generato.startswith("```"):#Rimuove eventuali delimitatori Markdown aggiunti dall'LLM.
+            wpml_generato = wpml_generato.partition("\n")[2] #Evita IndexError se manca il carattere di nuova riga.
 
-    if wpml_generato.endswith("```"):
-        wpml_generato = wpml_generato.rsplit("```", 1)[0]
+        if wpml_generato.endswith("```"):
+            wpml_generato = wpml_generato.rsplit("```", 1)[0]
 
-    wpml_generato = wpml_generato.strip()
+        wpml_generato = wpml_generato.strip()
 
-    wpml_testato = valida_wpml(wpml_generato)#Verifica la validità del documento WPML generato.
+        wpml_testato = valida_wpml(wpml_generato)#Verifica la validità del documento WPML generato.
+    finally:
+        if benchmark:
+            full_AI_response["validation_duration"]=time.perf_counter_ns()-inizio #Anche se la validazione fallisce.
 
-    mission_wpml = wpml_to_mission(wpml_testato)#Ricostruisce l'oggetto Mission a partire dal WPML validato.
+    if benchmark:
+        full_AI_response["valid_structure"]=True #Un eventuale errore successivo riguarda la conversione.
+        inizio=time.perf_counter_ns()
+    try:
+        mission_wpml = wpml_to_mission(wpml_testato)#Ricostruisce l'oggetto Mission a partire dal WPML validato.
+    finally:
+        if benchmark:
+            full_AI_response["conversion_duration"]=time.perf_counter_ns()-inizio #Soltanto se si arriva alla conversione.
+
+    if benchmark: #Restituisce tutti i dati necessari per l'analisi.
+        return risultato_benchmark(full_AI_response,mission_wpml)
 
     return mission_wpml
 
  except (ValueError, etree.XMLSyntaxError, etree.DocumentInvalid) as errore:
     #Intercetta gli errori prodotti durante la validazione del WPML.
     #Conserva la risposta originale, senza le modifiche effettuate durante la preparazione del documento per il parsing.
-    raise PipelineError(str(errore), raw_response) from errore
- 
+    raise PipelineError(str(errore), full_AI_response) from errore
 
 
 
 
-def avviopipelines(prompt, pipeline):
- 
-    if(pipeline=="json"):
-       return jsonpipeline(prompt)
-    elif(pipeline=="XML"):
-       return xmlpipeline(prompt)
-    elif(pipeline=="WPML"):
-       return wpmlpipeline(prompt)
-    else:
-      raise ValueError("Pipeline non disponibile")
+
+def avviopipelines(prompt, pipeline, benchmark = False):
+
+    try:
+
+      if(pipeline=="json"):
+         return jsonpipeline(prompt, benchmark)
+      elif(pipeline=="XML"):
+         return xmlpipeline(prompt, benchmark)
+      elif(pipeline=="WPML"):
+         return wpmlpipeline(prompt, benchmark)
+      else:
+        raise ValueError("Pipeline non disponibile")
+    except PipelineError as errore:
+      if not (benchmark):
+          raise#Propaga nuovamente l'errore a server.py
+      else:
+          return risultato_benchmark(errore.full_AI_response,errore=errore) #Mantiene la risposta originale e i tempi disponibili.

@@ -530,6 +530,8 @@ def ai_info():
 
     except (ValueError, ValidationError,etree.XMLSyntaxError, etree.DocumentInvalid) as errore:
         return jsonify({"message": str(errore)}), 400
+    except requests.RequestException as errore:
+        return jsonify({"message":str(errore)}),502
 
 
 # Avvia il server Flask quando il modulo viene eseguito direttamente.
