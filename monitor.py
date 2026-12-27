@@ -16,19 +16,33 @@ prossimo_controllo=0
 
 
 def ram_ollama():
-    processi=list(psutil.process_iter(["name","ppid"]))
+    processi=list(psutil.process_iter(["name"])) #Il PPID non ci serve più.
     nomi={"ollama","ollama_llama_server","ollama-runner","ollama_runner"}
-    pid={p.pid for p in processi if (p.info["name"] or "").lower().removesuffix(".exe") in nomi}
+    pid=set() #Ogni PID compare una sola volta.
+
+    for p in processi:
+        nome=(p.info["name"] or "").lower().removesuffix(".exe")
+        if nome not in nomi or p.pid in pid:
+            continue #Salta i processi estranei e i rami già visitati.
+
+        pid.add(p.pid) #Include il processo Ollama.
+        try:
+            for figlio in p.children(recursive=True):
+                pid.add(figlio.pid) #Include anche nipoti e altri discendenti.
+        except (psutil.Error,OSError):
+            continue #Il processo potrebbe essere terminato nel frattempo.
 
     ram=0
+    letture=0
     for p in processi:
-        if p.pid in pid or p.info["ppid"] in pid: #Include i figli diretti, contando ciascun processo una sola volta.
+        if p.pid in pid:
             try:
-                ram+=p.memory_info().rss #La somma delle RSS può includere pagine condivise.
+                ram+=p.memory_info().rss #Le pagine condivise possono essere contate più volte.
+                letture+=1
             except (psutil.Error,OSError):
-                continue #Il processo potrebbe essere terminato nel frattempo.
+                continue
 
-    return ram/MIB if ram else None
+    return ram/MIB if letture else None
 
 
 def temperatura_cpu():
