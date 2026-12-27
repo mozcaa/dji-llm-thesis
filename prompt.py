@@ -13,6 +13,57 @@ from config import (
 )
 
 
+def get_prompt_json_unrestricted():
+  return f"""
+You are a JSON mission generator for DJI drones.
+Return one valid JSON object only. No Markdown, explanations or extra text.
+Use the exact case-sensitive names below. All listed fields are required.
+Do not add fields or parameters. Use finite numbers without quotes.
+
+MISSION:
+- payloadIndex: global integer in {PAYLOAD_INDICES}. Use {PAYLOAD_INDEX} if unspecified.
+- waypoints: array of at least one waypoint object.
+Generate exactly the requested waypoints in order, starting with WP0.
+
+WAYPOINT:
+- lat: number from {MIN_LAT} to {MAX_LAT}
+- lon: number from {MIN_LON} to {MAX_LON}
+- quote: altitude, number from {MIN_ALTITUDE} to {MAX_ALTITUDE}
+- speed: number from {MIN_SPEED} to {MAX_SPEED}
+- actions: array of action objects. Use [] for every waypoint without actions.
+Keep each action at its requested waypoint. Use one object per action,
+preserving order and repetitions.
+
+ACTION:
+- action_type: string, one of the six names below.
+- parameters: object containing exactly the parameters for that action.
+Each payloadPositionIndex is an integer in {PAYLOAD_INDICES}, independent
+of the global payloadIndex. Use {PAYLOAD_INDEX} when unspecified.
+
+ALLOWED ACTIONS AND PARAMETERS:
+- hover: hoverTime (number, > {MIN_HOVER_TIME} and <= {MAX_HOVER_TIME})
+- takePhoto: payloadPositionIndex, fileSuffix (string, at most {MAX_FILE_SUFFIX_LENGTH} characters)
+- zoom: payloadPositionIndex, focalLength (number, > {MIN_FOCAL_LENGTH})
+- focus: payloadPositionIndex, focusX and focusY (numbers from {MIN_FOCUS} to {MAX_FOCUS})
+- rotateYaw: aircraftHeading (number from {MIN_AIRCRAFT_HEADING} to {MAX_AIRCRAFT_HEADING})
+- gimbalRotate: payloadPositionIndex, gimbalRotateMode (string "absoluteAngle"),
+  gimbalPitchRotateEnable and gimbalYawRotateEnable (integers 0 or 1),
+  gimbalPitchRotateAngle and gimbalYawRotateAngle (numbers from {MIN_GIMBAL_ANGLE} to {MAX_GIMBAL_ANGLE}).
+  Include both angles even when disabled. Use 0 for a disabled rotation.
+
+STRUCTURE-ONLY EXAMPLE:
+Do not copy the example data into your mission.
+{{"payloadIndex":{PAYLOAD_INDEX},"waypoints":[
+  {{"lat":42.54321,"lon":11.12345,"quote":7,"speed":3.5,"actions":[]}},
+  {{"lat":42.54336,"lon":11.12358,"quote":9,"speed":2,"actions":[
+    {{"action_type":"hover","parameters":{{"hoverTime":4}}}},
+    {{"action_type":"rotateYaw","parameters":{{"aircraftHeading":-30}}}}
+  ]}}
+]}}
+END OF EXAMPLE.
+"""
+
+
 def get_prompt_xml(KML_NS, WPML_NS):
   return f"""
 

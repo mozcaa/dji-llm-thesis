@@ -13,7 +13,7 @@ from jsonschema.exceptions import ValidationError
 from mission import mission_from_dict
 from parser_xml import mission_to_kmz, write_pretty_xml
 
-from prompt import get_prompt_xml, get_prompt_wpml, units_rules
+from prompt import get_prompt_xml, get_prompt_wpml, units_rules, get_prompt_json_unrestricted
 from mission import Mission, print_mission, create_empty_mission, Waypoint, ACTIONS, Action
 
 
@@ -189,7 +189,7 @@ def risultato_benchmark(full_AI_response,mission=None,errore=None): #Usa gli ste
 #PIPELINE JSON
 #========================================================================================================================================
 
-def jsonpipeline(prompt, benchmark):
+def jsonpipeline(prompt, benchmark, unrestricted=False):
 
  def numero_finito_json(testo): #passato a jsonload per rifiutare NaN e infinito
     numero = float(testo)
@@ -259,16 +259,22 @@ def jsonpipeline(prompt, benchmark):
     "additionalProperties": False,
  }
 
- prompt_completo = (
-    units_rules()
-    + "\nNOW FOLLOWS THE MISSION INFORMATION TO BE GENERATED:\n"
-    + prompt
- )
+ prompt_completo = ""
 
- #Interroga l'LLM utilizzando il JSON Schema.
- full_AI_response = interroga_llama(
-    prompt_completo, MISSION_SCHEMA_JSON, benchmark=benchmark
- )
+ if unrestricted:
+    prompt_completo += get_prompt_json_unrestricted() #Descrive il formato JSON nel prompt.
+
+ prompt_completo += units_rules()
+ prompt_completo += "\nNOW FOLLOWS THE MISSION INFORMATION TO BE GENERATED:\n"
+ prompt_completo += prompt
+
+ if unrestricted:
+    full_AI_response = interroga_llama(prompt_completo, benchmark=benchmark) #Omette format nella richiesta.
+ else:
+    #Interroga l'LLM utilizzando il JSON Schema.
+    full_AI_response = interroga_llama(
+        prompt_completo, MISSION_SCHEMA_JSON, benchmark=benchmark
+    )
 
  json_generato = full_AI_response.get("response","")
 
@@ -281,6 +287,13 @@ def jsonpipeline(prompt, benchmark):
         full_AI_response["valid_structure"]=False #Diventa True solo dopo tutti i controlli.
         inizio=time.perf_counter_ns()
     try:
+        #Rimuove solo i delimitatori Markdown esterni dalla copia usata per il parsing.
+        prima_riga, _, contenuto = json_generato.strip(" \t\r\n").partition("\n")
+        if prima_riga.rstrip(" \t\r").lower() in ("```", "```json"):
+            documento, _, ultima_riga = contenuto.rpartition("\n")
+            if ultima_riga.lstrip(" \t") == "```":
+                json_generato = documento
+
         mission_data = json.loads( #Converte la risposta JSON in un dizionario Python.
             json_generato,
             parse_float=numero_finito_json,
@@ -1612,6 +1625,8 @@ def avviopipelines(prompt, pipeline, benchmark = False):
 
       if(pipeline=="json"):
          return jsonpipeline(prompt, benchmark)
+      elif(pipeline=="json_unrestricted"):
+         return jsonpipeline(prompt, benchmark, unrestricted=True)
       elif(pipeline=="XML"):
          return xmlpipeline(prompt, benchmark)
       elif(pipeline=="WPML"):

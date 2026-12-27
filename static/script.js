@@ -935,6 +935,7 @@ function addOptionsButtons() {
        <select id="AI-select" required>
           <option value="">-- Select --</option>
           <option value="json">JSON Generation</option>
+          <option value="json_unrestricted">JSON Unrestricted</option>
           <option value="XML">Partial XML Generation</option>
           <option value="WPML">Full WPML Generation</option>
        </select>

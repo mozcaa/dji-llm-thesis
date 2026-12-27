@@ -16,7 +16,7 @@ MODELS={
     "qwen3.5:9b-q4_K_M":"nove_miliardi_parametri.json"
 }
 
-PIPELINES=["json","XML","WPML"]
+PIPELINES=["json","json_unrestricted","XML","WPML"]
 API=pip.OLLAMA_URL.rsplit("/",1)[0] #Ricava l'indirizzo fino a /api.
 
 
@@ -58,7 +58,8 @@ def configurazione():
         "repetitions":len(cfg.SEEDS),
         "timeout":cfg.TIMEOUT,
         "sampling_interval":cfg.SAMPLING_INTERVAL,
-        "constrained_decoding":{"json":True,"XML":False,"WPML":False},
+        "energy_method":"nvml_counter",
+        "constrained_decoding":{"json":True,"json_unrestricted":False,"XML":False,"WPML":False},
 
         "dataset_version":cfg.DATASET_VERSION, #Aggiorna la versione quando modifichi il dataset.
         "prompt_version":cfg.PROMPT_VERSION, #Aggiorna la versione quando modifichi i prompt.

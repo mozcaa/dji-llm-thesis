@@ -90,7 +90,6 @@ class Monitor:
         self.fine=threading.Event() #Permette di interrompere l'attesa appena termina la pipeline.
         self.gpu=None
         self.nvml_attivo=False
-        self.potenze=[]
         self.dati={
             "peak_ram":None,
             "peak_vram":None,
@@ -99,7 +98,7 @@ class Monitor:
             "thermal_throttling":None,
             "average_power":None,
             "energy_consumption":None,
-            "energy_method":None,
+            "sample_count":0,
             "measurement_scope":{
                 "ram":"Ollama + direct children (RSS)",
                 "cpu_temperature":"Libre Hardware Monitor",
@@ -120,14 +119,10 @@ class Monitor:
         if valore is not None and (self.dati[campo] is None or valore>self.dati[campo]):
             self.dati[campo]=valore #Conserva il massimo della generazione corrente.
 
-    def potenza(self):
-        valore=self.leggi_gpu("nvmlDeviceGetPowerUsage")
-        return valore/1000 if valore is not None else None #Da milliwatt a watt.
-
     def campiona(self):
         while not self.fine.is_set():
             inizio=time.perf_counter()
-            self.potenze.append((inizio,self.potenza()))
+            self.dati["sample_count"]+=1 #Numero di cicli del monitor.
 
             memoria=self.leggi_gpu("nvmlDeviceGetMemoryInfo")
             if memoria is not None:
@@ -171,7 +166,6 @@ class Monitor:
         self.maschera_termica=(supportati or 0) & (termico_software | termico_hardware)
 
         self.thread=threading.Thread(target=self.campiona,daemon=True)
-        self.potenza_iniziale=self.potenza()
         self.energia_iniziale=self.leggi_gpu("nvmlDeviceGetTotalEnergyConsumption")
         self.inizio=time.perf_counter()
         self.thread.start()
@@ -180,7 +174,6 @@ class Monitor:
         fine=time.perf_counter()
         self.fine.set()
         energia_finale=self.leggi_gpu("nvmlDeviceGetTotalEnergyConsumption")
-        potenza_finale=self.potenza()
         self.thread.join() #Attende la conclusione del campionamento prima di chiudere NVML.
 
         if self.nvml_attivo:
@@ -191,25 +184,10 @@ class Monitor:
 
         durata=fine-self.inizio #Durata della finestra di misura in secondi.
         self.dati["measurement_duration"]=round(durata*1e9) #Finestra energetica in nanosecondi.
-        self.dati["sample_count"]=len(self.potenze) #Numero di cicli del monitor.
         energia=None
 
         if self.energia_iniziale is not None and energia_finale is not None and energia_finale>self.energia_iniziale:
             energia=(energia_finale-self.energia_iniziale)/1000 #Da millijoule a joule.
-            self.dati["energy_method"]="nvml_counter"
-
-        elif self.potenza_iniziale is not None and potenza_finale is not None:
-            campioni=[(self.inizio,self.potenza_iniziale)]
-            campioni.extend((t,p) for t,p in self.potenze if t<fine and p is not None)
-            campioni.append((fine,potenza_finale))
-
-            energia=0
-            for i in range(1,len(campioni)): #Integra la potenza con il metodo dei trapezi.
-                t0,p0=campioni[i-1]
-                t1,p1=campioni[i]
-                energia+=(p0+p1)/2*(t1-t0) #Usa il tempo effettivo tra i due campioni.
-
-            self.dati["energy_method"]="power_integration"
 
         if energia is not None and durata>0:
             self.dati["energy_consumption"]=energia #Joule consumati dalla GPU durante la prova.
