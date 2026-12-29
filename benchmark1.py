@@ -37,7 +37,7 @@ def salva(percorso,dati):
 
 def configurazione():
     return {
-        "experiment":cfg.EXPERIMENT,
+        "experiment":cfg.EXPERIMENT_BENCHMARK1,
         "hardware":cfg.HARDWARE,
         "cpu":cfg.CPU,
         "gpu":cfg.GPU,
@@ -61,8 +61,8 @@ def configurazione():
         "energy_method":"nvml_counter",
         "constrained_decoding":{"json":True,"json_unrestricted":False,"XML":False,"WPML":False},
 
-        "dataset_version":cfg.DATASET_VERSION, #Aggiorna la versione quando modifichi il dataset.
-        "prompt_version":cfg.PROMPT_VERSION, #Aggiorna la versione quando modifichi i prompt.
+        "dataset_version":cfg.DATASET_VERSION_BENCHMARK1,
+        "prompt_version":cfg.PROMPT_VERSION_BENCHMARK1,
 
         "mission_limits":{k:v for k,v in vars(cfg).items() if k.startswith(("MIN_","MAX_"))},
         "dji":{**pip.valori_attesi,"payload_index":cfg.PAYLOAD_INDEX,"payload_indices":cfg.PAYLOAD_INDICES},
@@ -122,11 +122,11 @@ def esegui_test(prompt,pipeline,seed,digest):
 
 
 def main():
-    base=Path(__file__).resolve().parent #Recupera la cartella contenente benchmark.py.
-    cartella=base/"generati"/cfg.EXPERIMENT #Cambia EXPERIMENT per iniziare una nuova serie di test.
+    base=Path(__file__).resolve().parent #Recupera la cartella contenente benchmark1.py.
+    cartella=base/"generati"/"benchmark_01"/cfg.EXPERIMENT_BENCHMARK1
     cartella.mkdir(parents=True,exist_ok=True)
 
-    with open(base/"dataset.json",encoding="utf-8") as file:
+    with open(base/"dataset"/"dataset_benchmark1.json",encoding="utf-8") as file:
         dataset=json.load(file)
 
     if not cfg.SEEDS or len(set(cfg.SEEDS))!=len(cfg.SEEDS):
@@ -141,10 +141,10 @@ def main():
 
         for campo in parametri: #Evita di mescolare prove diverse nella stessa cartella.
             if precedenti.get(campo)!=parametri[campo]:
-                raise ValueError(f"È cambiato {campo}. Usa un nuovo EXPERIMENT.")
+                raise ValueError(f"È cambiato {campo}. Cambia versione in EXPERIMENT_BENCHMARK1.")
     else:
         if any((cartella/nome).exists() for nome in MODELS.values()):
-            raise ValueError("Risultati senza configurazione. Usa una nuova cartella EXPERIMENT.")
+            raise ValueError("Risultati senza configurazione. Cambia versione in EXPERIMENT_BENCHMARK1.")
         salva(percorso_config,parametri) #Scrive la configurazione globale una sola volta.
 
     installati={m["name"].lower():m for m in leggi_ollama("tags")["models"]}
@@ -163,7 +163,7 @@ def main():
                 risultati=json.load(file) #Conserva i risultati precedenti e aggiunge quelli mancanti.
 
             if risultati.get("model_digest")!=info["digest"]: #Il digest identifica la versione del modello.
-                raise ValueError(f"È cambiato il modello {model}. Usa un nuovo EXPERIMENT.")
+                raise ValueError(f"È cambiato il modello {model}. Cambia versione in EXPERIMENT_BENCHMARK1.")
         else:
             risultati={"model":model,"model_digest":info["digest"],
                        "quantization":info["details"]["quantization_level"]}

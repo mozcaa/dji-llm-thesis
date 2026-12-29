@@ -130,10 +130,27 @@
 - Continuato lo sviluppo di benchmark1.py con aggiunta controllo azioni e parametri.
 - Creazione PDF metriche.
 
+- 17/12/2026
+- Riorganizzate le missioni di esempio in inglese con le due formulazioni P1 (tecnica) e P2 (naturale).
+
+- 20/12/2026
+- Rivisti i prompt XML e WPML. Tolti distanza e durata dai campi obbligatori per la validazione del WPML.
+
+- 22/12/2026
+- Aggiunto monitor.py per rilevare memoria, temperature e consumi durante le generazioni.
+- Aggiornato benchmark1.py per salvare i risultati dopo ogni generazione e riprendere le prove interrotte.
+
+- 27/12/2026
+- Aggiunta la pipeline JSON senza vincoli in generazione (json_unrestricted), con struttura descritta nel prompt.
+- Aggiornato il monitoraggio dei consumi della GPU tramite il contatore di energia NVML.
+
+- 29/12/2026
+- Spostate le 30 missioni in dataset/dataset_benchmark1.json e separati i risultati del primo benchmark per versione.
+- Completate le due modalità di coordinates_evaluation.py per gli spostamenti relativi nelle otto direzioni. Calcolo diretto dell'LLM o assistito da geopy.
+- Prime prove con Qwen3.5 4B (seed 42) su due spostamenti di 100 m. JSON validi, ma nel calcolo diretto errori di 75,89 m a est e 88,83 m a nord. Nella modalità assistita distanze e azimut corretti.
 
 ### Next steps
 
-- Primo benchmark, metriche da implementare presenti nel quaderno.
-- Implemetare meccanisco di richiesta spiegazioni e rifiuto missioni
-- Implementare metriche automatiche per valutare la fedeltà delle missioni alle richieste.
-- Testare la generazione di missioni 
+- Implementare le metriche semantiche del primo benchmark annotate nel quaderno.
+- Preparare il dataset e benchmark2.py per confrontare gli errori in metri per direzione e per tappa.
+- Definire i casi di richiesta di chiarimenti e rifiuto delle missioni per il terzo benchmark.

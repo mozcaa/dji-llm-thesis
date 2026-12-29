@@ -790,3 +790,39 @@ Preserve the required output structure.
 Write numerical fields without unit symbols.
 
 """)
+
+
+# ========================== BENCHMARK 2 ==========================
+
+_COORDINATE_RULES = """Return only JSON. Copy the initial latitude and longitude into start_point (lat, lon).
+Use one array item per move, in order. Keep repeated moves. Each move starts at the previous endpoint.
+Distances are in meters (1 km = 1000 m). Bearings are degrees clockwise from north.
+
+Direction | N | NE | E  | SE  | S   | SW  | W   | NW
+Bearing   | 0 | 45 | 90 | 135 | 180 | 225 | 270 | 315
+"""
+
+
+def get_assisted_prompt():
+    return _COORDINATE_RULES + """
+Fill directions with distance and bearing only. Python calculates the endpoints.
+Example: 100 m north means {"distance":100,"bearing":0}.
+"""
+
+
+def get_non_assisted_prompt():
+    return _COORDINATE_RULES + """
+Calculate each endpoint and append its lat and lon in decimal degrees to new_coordinates.
+Do not include the starting point in this array.
+
+For each move of d meters, find the signed north and east distances (n, e):
+N: (d, 0)    S: (-d, 0)    E: (0, d)    W: (0, -d)
+For diagonals use a = d * 0.70710678:
+NE: (a, a)   SE: (-a, a)   SW: (-a, -a)   NW: (a, -a)
+
+Use the current lat and lon for both calculations:
+new_lat = lat + n / 111320
+new_lon = lon + e / (111320 * cos(lat * pi / 180))
+For 100 m north (bearing 0), add 100 / 111320 to lat and keep lon unchanged.
+Use the new point for the next move. Round only final output to 7 decimal places.
+"""

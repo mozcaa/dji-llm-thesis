@@ -45,11 +45,17 @@ RTH_HEIGHT=30 #Quota di ritorno in metri.
 TAKEOFF_SECURITY_HEIGHT=30 #Quota di sicurezza al decollo in metri.
 
 
-#BENCHMARK
+# ========================== BENCHMARK 1 ==========================
 
-EXPERIMENT="prova_01" #Nome della cartella dei risultati dentro generati.
-DATASET_VERSION="1.0" #Aggiorna quando modifica il dataset.
-PROMPT_VERSION="1.0" #Aggiorna quando modifica le istruzioni delle pipeline.
+EXPERIMENT_BENCHMARK1="v1.0" #Versione dell'esperimento dentro generati/benchmark_01/.
+DATASET_VERSION_BENCHMARK1="1.0" #Aggiorna quando modifichi il dataset.
+PROMPT_VERSION_BENCHMARK1="1.0" #Aggiorna quando modifichi le istruzioni delle pipeline.
+
+
+# ========================== BENCHMARK 2 ==========================
+
+
+#PARAMETRI COMUNI AI BENCHMARK
 
 SEEDS=[42,43,44,45,46] #Una generazione per ogni seed, a parità di modello, pipeline e prompt.
 SAMPLING_INTERVAL=0.2 #Intervallo in secondi tra le letture dei sensori.
