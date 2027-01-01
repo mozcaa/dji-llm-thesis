@@ -1,0 +1,2056 @@
+{
+    "easy": [
+        {
+            "id": "E01_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters north."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 0
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.109485668097726,
+                        "lon": 12.388315
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E01_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters north."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 0
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.10948204171344,
+                        "lon": -12.388315
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E01_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters north."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 0
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.10804233182293,
+                        "lon": 12.388315
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E01_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters north."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 0
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.10804595820808,
+                        "lon": -12.388315
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E02_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters northeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 45
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.109274295102736,
+                        "lon": 12.3889019299645
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E02_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters northeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 45
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.10927172826568,
+                        "lon": -12.387297870778546
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E02_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters northeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 45
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.108253702235316,
+                        "lon": 12.388901923932368
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E02_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters northeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 45
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.108256263880826,
+                        "lon": -12.3872979020863
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E03_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters east."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 90
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.108763997377725,
+                        "lon": 12.389145040050547
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E03_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters east."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 90
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.10876399218576,
+                        "lon": -12.386876584198749
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E03_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters east."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 90
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.108763997377725,
+                        "lon": 12.389145040050547
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E03_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters east."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 90
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.10876399218576,
+                        "lon": -12.386876584198749
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E04_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters southeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 135
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.108253702235316,
+                        "lon": 12.388901923932368
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E04_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters southeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 135
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.108256263880826,
+                        "lon": -12.3872979020863
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E04_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters southeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 135
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.109274295102736,
+                        "lon": 12.3889019299645
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E04_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters southeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 135
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.10927172826568,
+                        "lon": -12.387297870778546
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E05_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters south."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 180
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.10804233182293,
+                        "lon": 12.388315
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E05_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters south."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 180
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.10804595820808,
+                        "lon": -12.388315
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E05_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters south."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 180
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.109485668097726,
+                        "lon": 12.388315
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E05_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters south."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 180
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.10948204171344,
+                        "lon": -12.388315
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E06_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters southwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 225
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.108253702235316,
+                        "lon": 12.387728076067633
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E06_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters southwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 225
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.108256263880826,
+                        "lon": -12.389332097913702
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E06_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters southwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 225
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.109274295102736,
+                        "lon": 12.3877280700355
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E06_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters southwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 225
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.10927172826568,
+                        "lon": -12.389332129221454
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E07_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters west."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 270
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.108763997377725,
+                        "lon": 12.387484959949454
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E07_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters west."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 270
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.10876399218576,
+                        "lon": -12.389753415801252
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E07_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters west."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 270
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.108763997377725,
+                        "lon": 12.387484959949454
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E07_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters west."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 270
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.10876399218576,
+                        "lon": -12.389753415801252
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E08_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters northwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 315
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.109274295102736,
+                        "lon": 12.3877280700355
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E08_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters northwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 315
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.10927172826568,
+                        "lon": -12.389332129221454
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E08_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters northwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 315
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.108253702235316,
+                        "lon": 12.387728076067633
+                    }
+                ]
+            }
+        },
+        {
+            "id": "E08_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters northwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 315
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.108256263880826,
+                        "lon": -12.389332097913702
+                    }
+                ]
+            }
+        }
+    ],
+    "medium": [
+        {
+            "id": "M01_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters north and then 50 meters northeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 0
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 45
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.109485668097726,
+                        "lon": 12.388315
+                    },
+                    {
+                        "lat": 30.109804602813796,
+                        "lon": 12.388681833186846
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M01_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters north and then 50 meters northeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 0
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 45
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.10948204171344,
+                        "lon": -12.388315
+                    },
+                    {
+                        "lat": 60.109799372765124,
+                        "lon": -12.387679284068684
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M01_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters north and then 50 meters northeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 0
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 45
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.10804233182293,
+                        "lon": 12.388315
+                    },
+                    {
+                        "lat": -30.10772339599689,
+                        "lon": 12.388681825498857
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M01_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters north and then 50 meters northeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 0
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 45
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.10804595820808,
+                        "lon": -12.388315
+                    },
+                    {
+                        "lat": -60.10772862401926,
+                        "lon": -12.387679323970673
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M02_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters southeast and then 50 meters east."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 135
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 90
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.108253702235316,
+                        "lon": 12.388901923932368
+                    },
+                    {
+                        "lat": 30.108253701211005,
+                        "lon": 12.389420696298144
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M02_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters southeast and then 50 meters east."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 135
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 90
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.108256263880826,
+                        "lon": -12.3872979020863
+                    },
+                    {
+                        "lat": 60.10825626082845,
+                        "lon": -12.38639890604649
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M02_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters southeast and then 50 meters east."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 135
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 90
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.109274295102736,
+                        "lon": 12.3889019299645
+                    },
+                    {
+                        "lat": -30.10927429407839,
+                        "lon": 12.389420707661973
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M02_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters southeast and then 50 meters east."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 135
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 90
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.10927172826568,
+                        "lon": -12.387297870778546
+                    },
+                    {
+                        "lat": -60.10927172521318,
+                        "lon": -12.386398847066335
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M03_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters south and then 50 meters southwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 180
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 225
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.10804233182293,
+                        "lon": 12.388315
+                    },
+                    {
+                        "lat": 30.10772339599689,
+                        "lon": 12.387948174501144
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M03_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters south and then 50 meters southwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 180
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 225
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.10804595820808,
+                        "lon": -12.388315
+                    },
+                    {
+                        "lat": 60.10772862401926,
+                        "lon": -12.388950676029328
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M03_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters south and then 50 meters southwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 180
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 225
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.109485668097726,
+                        "lon": 12.388315
+                    },
+                    {
+                        "lat": -30.109804602813796,
+                        "lon": 12.387948166813155
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M03_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters south and then 50 meters southwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 180
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 225
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.10948204171344,
+                        "lon": -12.388315
+                    },
+                    {
+                        "lat": -60.109799372765124,
+                        "lon": -12.388950715931317
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M04_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters northwest and then 50 meters west."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 315
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 270
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.109274295102736,
+                        "lon": 12.3877280700355
+                    },
+                    {
+                        "lat": 30.10927429407839,
+                        "lon": 12.387209292338028
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M04_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters northwest and then 50 meters west."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 315
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 270
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.10927172826568,
+                        "lon": -12.389332129221454
+                    },
+                    {
+                        "lat": 60.10927172521318,
+                        "lon": -12.390231152933666
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M04_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters northwest and then 50 meters west."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 315
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 270
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.108253702235316,
+                        "lon": 12.387728076067633
+                    },
+                    {
+                        "lat": -30.108253701211005,
+                        "lon": 12.387209303701857
+                    }
+                ]
+            }
+        },
+        {
+            "id": "M04_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters northwest and then 50 meters west."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 315
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 270
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.108256263880826,
+                        "lon": -12.389332097913702
+                    },
+                    {
+                        "lat": -60.10825626082845,
+                        "lon": -12.390231093953512
+                    }
+                ]
+            }
+        }
+    ],
+    "hard": [
+        {
+            "id": "H01_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters north, then 50 meters northeast, then 50 meters northeast and finally 120 meters west."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 0
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 45
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 45
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 270
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.109485668097726,
+                        "lon": 12.388315
+                    },
+                    {
+                        "lat": 30.109804602813796,
+                        "lon": 12.388681833186846
+                    },
+                    {
+                        "lat": 30.110123537514358,
+                        "lon": 12.389048667551911
+                    },
+                    {
+                        "lat": 30.110123531613915,
+                        "lon": 12.38780359042982
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H01_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters north, then 50 meters northeast, then 50 meters northeast and finally 120 meters west."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 0
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 45
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 45
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 270
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.10948204171344,
+                        "lon": -12.388315
+                    },
+                    {
+                        "lat": 60.109799372765124,
+                        "lon": -12.387679284068684
+                    },
+                    {
+                        "lat": 60.11011670380147,
+                        "lon": -12.387043562022077
+                    },
+                    {
+                        "lat": 60.11011668621846,
+                        "lon": -12.38920127419778
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H01_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters north, then 50 meters northeast, then 50 meters northeast and finally 120 meters west."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 0
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 45
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 45
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 270
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.10804233182293,
+                        "lon": 12.388315
+                    },
+                    {
+                        "lat": -30.10772339599689,
+                        "lon": 12.388681825498857
+                    },
+                    {
+                        "lat": -30.10740446015536,
+                        "lon": 12.389048649819626
+                    },
+                    {
+                        "lat": -30.10740445425556,
+                        "lon": 12.387803606788994
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H01_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters north, then 50 meters northeast, then 50 meters northeast and finally 120 meters west."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 0
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 45
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 45
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 270
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.10804595820808,
+                        "lon": -12.388315
+                    },
+                    {
+                        "lat": -60.10772862401926,
+                        "lon": -12.387679323970673
+                    },
+                    {
+                        "lat": -60.107411289815126,
+                        "lon": -12.387043654055647
+                    },
+                    {
+                        "lat": -60.10741127223403,
+                        "lon": -12.389201189290905
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H02_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters southeast, then 50 meters east, then 50 meters south and finally 120 meters northwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 135
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 90
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 180
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 315
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.108253702235316,
+                        "lon": 12.388901923932368
+                    },
+                    {
+                        "lat": 30.108253701211005,
+                        "lon": 12.389420696298144
+                    },
+                    {
+                        "lat": 30.10780265857456,
+                        "lon": 12.389420696298144
+                    },
+                    {
+                        "lat": 30.10856810034263,
+                        "lon": 12.388540307612312
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H02_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters southeast, then 50 meters east, then 50 meters south and finally 120 meters northwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 135
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 90
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 180
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 315
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.108256263880826,
+                        "lon": -12.3872979020863
+                    },
+                    {
+                        "lat": 60.10825626082845,
+                        "lon": -12.38639890604649
+                    },
+                    {
+                        "lat": 60.10780748468301,
+                        "lon": -12.38639890604649
+                    },
+                    {
+                        "lat": 60.10856907424757,
+                        "lon": -12.387924567383104
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H02_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters southeast, then 50 meters east, then 50 meters south and finally 120 meters northwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 135
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 90
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 180
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 315
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.109274295102736,
+                        "lon": 12.3889019299645
+                    },
+                    {
+                        "lat": -30.10927429407839,
+                        "lon": 12.389420707661973
+                    },
+                    {
+                        "lat": -30.109725336613696,
+                        "lon": 12.389420707661973
+                    },
+                    {
+                        "lat": -30.10895988908046,
+                        "lon": 12.38854031550269
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H02_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters southeast, then 50 meters east, then 50 meters south and finally 120 meters northwest."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 135
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 90
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 180
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 315
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.10927172826568,
+                        "lon": -12.387297870778546
+                    },
+                    {
+                        "lat": -60.10927172521318,
+                        "lon": -12.386398847066335
+                    },
+                    {
+                        "lat": -60.10972050125861,
+                        "lon": -12.386398847066335
+                    },
+                    {
+                        "lat": -60.10895889424546,
+                        "lon": -12.387924526430737
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H03_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters south, then 50 meters southwest, then 50 meters southwest and finally 120 meters east."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 180
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 225
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 225
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 90
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.10804233182293,
+                        "lon": 12.388315
+                    },
+                    {
+                        "lat": 30.10772339599689,
+                        "lon": 12.387948174501144
+                    },
+                    {
+                        "lat": 30.10740446015536,
+                        "lon": 12.387581350180374
+                    },
+                    {
+                        "lat": 30.10740445425556,
+                        "lon": 12.388826393211007
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H03_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters south, then 50 meters southwest, then 50 meters southwest and finally 120 meters east."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 180
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 225
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 225
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 90
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.10804595820808,
+                        "lon": -12.388315
+                    },
+                    {
+                        "lat": 60.10772862401926,
+                        "lon": -12.388950676029328
+                    },
+                    {
+                        "lat": 60.107411289815126,
+                        "lon": -12.389586345944354
+                    },
+                    {
+                        "lat": 60.10741127223403,
+                        "lon": -12.387428810709096
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H03_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters south, then 50 meters southwest, then 50 meters southwest and finally 120 meters east."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 180
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 225
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 225
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 90
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.109485668097726,
+                        "lon": 12.388315
+                    },
+                    {
+                        "lat": -30.109804602813796,
+                        "lon": 12.387948166813155
+                    },
+                    {
+                        "lat": -30.110123537514358,
+                        "lon": 12.38758133244809
+                    },
+                    {
+                        "lat": -30.110123531613915,
+                        "lon": 12.38882640957018
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H03_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters south, then 50 meters southwest, then 50 meters southwest and finally 120 meters east."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 180
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 225
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 225
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 90
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.10948204171344,
+                        "lon": -12.388315
+                    },
+                    {
+                        "lat": -60.109799372765124,
+                        "lon": -12.388950715931317
+                    },
+                    {
+                        "lat": -60.11011670380147,
+                        "lon": -12.389586437977924
+                    },
+                    {
+                        "lat": -60.11011668621846,
+                        "lon": -12.38742872580222
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H04_A",
+            "prompts": {
+                "P2": "Starting from latitude 30.108764 and longitude 12.388315, move 80 meters northwest, then 50 meters west, then 50 meters north and finally 120 meters southeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 315
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 270
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 0
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 135
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 30.109274295102736,
+                        "lon": 12.3877280700355
+                    },
+                    {
+                        "lat": 30.10927429407839,
+                        "lon": 12.387209292338028
+                    },
+                    {
+                        "lat": 30.109725336613696,
+                        "lon": 12.387209292338028
+                    },
+                    {
+                        "lat": 30.10895988908046,
+                        "lon": 12.388089684497311
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H04_B",
+            "prompts": {
+                "P2": "Starting from latitude 60.108764 and longitude -12.388315, move 80 meters northwest, then 50 meters west, then 50 meters north and finally 120 meters southeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": 60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 315
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 270
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 0
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 135
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": 60.10927172826568,
+                        "lon": -12.389332129221454
+                    },
+                    {
+                        "lat": 60.10927172521318,
+                        "lon": -12.390231152933666
+                    },
+                    {
+                        "lat": 60.10972050125861,
+                        "lon": -12.390231152933666
+                    },
+                    {
+                        "lat": 60.10895889424546,
+                        "lon": -12.388705473569264
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H04_C",
+            "prompts": {
+                "P2": "Starting from latitude -30.108764 and longitude 12.388315, move 80 meters northwest, then 50 meters west, then 50 meters north and finally 120 meters southeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -30.108764,
+                    "lon": 12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 315
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 270
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 0
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 135
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -30.108253702235316,
+                        "lon": 12.387728076067633
+                    },
+                    {
+                        "lat": -30.108253701211005,
+                        "lon": 12.387209303701857
+                    },
+                    {
+                        "lat": -30.10780265857456,
+                        "lon": 12.387209303701857
+                    },
+                    {
+                        "lat": -30.10856810034263,
+                        "lon": 12.38808969238769
+                    }
+                ]
+            }
+        },
+        {
+            "id": "H04_D",
+            "prompts": {
+                "P2": "Starting from latitude -60.108764 and longitude -12.388315, move 80 meters northwest, then 50 meters west, then 50 meters north and finally 120 meters southeast."
+            },
+            "expected": {
+                "start_point": {
+                    "lat": -60.108764,
+                    "lon": -12.388315
+                },
+                "directions": [
+                    {
+                        "distance": 80,
+                        "bearing": 315
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 270
+                    },
+                    {
+                        "distance": 50,
+                        "bearing": 0
+                    },
+                    {
+                        "distance": 120,
+                        "bearing": 135
+                    }
+                ],
+                "new_coordinates": [
+                    {
+                        "lat": -60.108256263880826,
+                        "lon": -12.389332097913702
+                    },
+                    {
+                        "lat": -60.10825626082845,
+                        "lon": -12.390231093953512
+                    },
+                    {
+                        "lat": -60.10780748468301,
+                        "lon": -12.390231093953512
+                    },
+                    {
+                        "lat": -60.10856907424757,
+                        "lon": -12.388705432616897
+                    }
+                ]
+            }
+        }
+    ]
+}

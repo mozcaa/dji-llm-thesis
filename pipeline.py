@@ -13,13 +13,14 @@ from jsonschema.exceptions import ValidationError
 from mission import mission_from_dict
 from parser_xml import mission_to_kmz, write_pretty_xml
 
-from prompt import get_prompt_xml, get_prompt_wpml, units_rules, get_prompt_json_unrestricted
+from prompt import (
+    get_prompt_json_restricted, get_prompt_json_unrestricted,
+    get_prompt_xml, get_prompt_wpml, units_rules,
+)
 from mission import Mission, print_mission, create_empty_mission, Waypoint, ACTIONS, Action
 
 
-OLLAMA_URL = "http://localhost:11434/api/generate"
-MODELLO = "qwen3.5:4b-q4_K_M" #qwen3.5:9b-q4_K_M
-SEED=None #Il benchmark imposta il seed prima di ogni generazione.
+OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
 OUT = Path("out")  # Cartella in cui salvare i file generati.
 
 # URI dei due namespace usati nei file DJI: KML per i punti, WPML per i parametri del drone.
@@ -130,7 +131,7 @@ def wpml(nome):
 
 def interroga_llama(prompt, schema=None, benchmark=False):
     data = {
-        "model": MODELLO,
+        "model": cfg.MODELLO,
         "prompt": prompt,
         "stream": False,  # Attende l'intera risposta, invece di riceverla a pezzi.
         "options":{"temperature":cfg.TEMPERATURE,"num_ctx":cfg.NUM_CTX,"num_predict":cfg.NUM_PREDICT},
@@ -139,8 +140,8 @@ def interroga_llama(prompt, schema=None, benchmark=False):
 
     if benchmark:
         data["keep_alive"]=cfg.KEEP_ALIVE #Mantiene il modello in memoria tra le prove.
-        if SEED is not None:
-            data["options"]["seed"]=SEED #Vale solo per la generazione corrente del benchmark.
+        if cfg.SEED is not None:
+            data["options"]["seed"]=cfg.SEED #Seed della prova corrente.
 
     if schema is not None:
         # Ollama accetta JSON Schema, non XSD (unlucky).
@@ -259,22 +260,18 @@ def jsonpipeline(prompt, benchmark, unrestricted=False):
     "additionalProperties": False,
  }
 
- prompt_completo = ""
-
  if unrestricted:
-    prompt_completo += get_prompt_json_unrestricted() #Descrive il formato JSON nel prompt.
+    prompt_completo = get_prompt_json_unrestricted()
+    schema = None
+ else:
+    prompt_completo = get_prompt_json_restricted()
+    schema = MISSION_SCHEMA_JSON
 
  prompt_completo += units_rules()
  prompt_completo += "\nNOW FOLLOWS THE MISSION INFORMATION TO BE GENERATED:\n"
  prompt_completo += prompt
 
- if unrestricted:
-    full_AI_response = interroga_llama(prompt_completo, benchmark=benchmark) #Omette format nella richiesta.
- else:
-    #Interroga l'LLM utilizzando il JSON Schema.
-    full_AI_response = interroga_llama(
-        prompt_completo, MISSION_SCHEMA_JSON, benchmark=benchmark
-    )
+ full_AI_response = interroga_llama(prompt_completo, schema=schema, benchmark=benchmark)
 
  json_generato = full_AI_response.get("response","")
 

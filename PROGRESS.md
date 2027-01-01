@@ -149,8 +149,22 @@
 - Completate le due modalità di coordinates_evaluation.py per gli spostamenti relativi nelle otto direzioni. Calcolo diretto dell'LLM o assistito da geopy.
 - Prime prove con Qwen3.5 4B (seed 42) su due spostamenti di 100 m. JSON validi, ma nel calcolo diretto errori di 75,89 m a est e 88,83 m a nord. Nella modalità assistita distanze e azimut corretti.
 
+- 30/12/2026
+- Completati `benchmark2.py` e `dataset/dataset_benchmark2.json`. I 16 percorsi combinati con quattro punti di partenza formano 64 scenari, con 128 arrivi attesi su WGS-84.
+- Rivisti i prompt per il calcolo diretto delle coordinate e per l’estrazione di distanze e azimut. Entrambe le modalità includono un esempio di 36 m a nord-ovest.
+- Centralizzati in `config.py` i modelli e i seed dei due benchmark. Gli script salvano ogni prova e alla ripresa saltano i seed già registrati, inclusi gli errori.
+
+- 01/01/2027
+- Eseguito un pilota locale con i quattro modelli e il seed 42. Nel primo benchmark 31 missioni su 48 hanno superato la validazione e 29 coincidevano con la missione attesa. Nel secondo, tutti i 24 JSON erano validi. Il numero di arrivi era corretto in 7 casi su 12 nel calcolo diretto e in 11 su 12 con assistenza.
+- Aggiunte istruzioni brevi al JSON vincolato, mantenendo lo schema nel campo `format`. Corretto l’esempio WPML con velocità di 5 e 10 m/s.
+- Sostituito `localhost` con `127.0.0.1` nelle chiamate a Ollama di entrambi i benchmark. Sul PC di prova il tempo mediano di risposta di `/api/version` è sceso da circa 2 secondi a meno di 2 millisecondi.
+- Verificato con altre 11 generazioni che Ollama mantenga al massimo un modello in memoria. Registrati quattro avvii a freddo, uno per modello. Ogni richiesta usa solo il prompt corrente.
+- Esclusi da Git i risultati locali in `generati/` e l’ambiente virtuale `.venv/`. I due dataset restano nel repository per poter riprodurre le prove.
+
 ### Next steps
 
-- Implementare le metriche semantiche del primo benchmark annotate nel quaderno.
-- Preparare il dataset e benchmark2.py per confrontare gli errori in metri per direzione e per tappa.
+- Eseguire la raccolta definitiva con i seed da 42 a 46. Sono previste 4.800 generazioni per il primo benchmark e 2.560 per il secondo.
+- Controllare eventuali errori di connessione e di conversione WPML. In una prova sintetica un’azione fuori dal gruppo e priva del tipo ha causato un `IndexError`.
+- Implementare le metriche semantiche del primo benchmark e confrontare il numero di arrivi e gli errori in metri per direzione e per tappa nel secondo.
+- Confrontare tempi ed energia a parità di modello, scenario, prompt e seed usando le coppie con `cold_start = false` in entrambe le pipeline. Valutare anche la qualità su tutte le generazioni, comprese le risposte invalide.
 - Definire i casi di richiesta di chiarimenti e rifiuto delle missioni per il terzo benchmark.

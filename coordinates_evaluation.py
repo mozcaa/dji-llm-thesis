@@ -11,9 +11,7 @@ import config as cfg
 from prompt import get_assisted_prompt, get_non_assisted_prompt
 
 
-OLLAMA_URL = "http://localhost:11434/api/generate"
-MODELLO = "qwen3.5:4b-q4_K_M"
-SEED = None  # Il benchmark imposta il seed prima di ogni generazione.
+OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
 
 POINT_SCHEMA = {
     "type": "object",
@@ -59,7 +57,7 @@ SCHEMA_COORDINATES = {
 
 
 class CoordError(ValueError):
-    """Conserva la risposta originale di Ollama anche se la validazione fallisce."""
+    #Conserva la risposta originale anche se la validazione fallisce.
 
     def __init__(self, message, full_AI_response):
         super().__init__(message)
@@ -79,9 +77,9 @@ def risultato_benchmark(full_AI_response, coordinates=None, errore=None):
         "load_duration": full_AI_response.get("load_duration"),  # Durate in nanosecondi.
         "prompt_eval_duration": full_AI_response.get("prompt_eval_duration"),
         "eval_duration": full_AI_response.get("eval_duration"),
-        "total_duration": full_AI_response.get("total_duration"),
+        "total_duration": full_AI_response.get("total_duration"),  #Tempo complessivo lato Ollama.
         "validation_duration": full_AI_response.get("validation_duration"),
-        "conversion_duration": full_AI_response.get("conversion_duration"),
+        "conversion_duration": full_AI_response.get("conversion_duration"),  #Solo per il calcolo con geopy.
     }
 
 
@@ -106,7 +104,7 @@ def valida_risposta(full_AI_response, schema):
         full_AI_response["valid_structure"] = True
         return dati
     except ValidationError as errore:
-        percorso = ".".join(str(x) for x in errore.absolute_path) or "root"
+        percorso = ".".join(str(x) for x in errore.absolute_path) or "risposta"
         raise CoordError(f"Schema JSON non valido in {percorso}: {errore.message}", full_AI_response) from errore
     except ValueError as errore:
         raise CoordError(str(errore), full_AI_response) from errore
@@ -115,7 +113,7 @@ def valida_risposta(full_AI_response, schema):
 
 
 def calcola_coordinate(dati):
-    """Restituisce lo stesso formato della modalità diretta, senza ripetere la partenza."""
+    #Restituisce lo stesso formato della modalità diretta, senza ripetere la partenza.
     partenza = dati["start_point"]
     punto = (partenza["lat"], partenza["lon"])
     arrivi = []
@@ -128,11 +126,11 @@ def calcola_coordinate(dati):
 
 def interroga_sml(prompt, schema):
     options = {"temperature": cfg.TEMPERATURE, "num_ctx": cfg.NUM_CTX, "num_predict": cfg.NUM_PREDICT}
-    if SEED is not None:
-        options["seed"] = SEED
+    if cfg.SEED is not None:
+        options["seed"] = cfg.SEED
 
     data = {
-        "model": MODELLO,
+        "model": cfg.MODELLO,
         "prompt": prompt,
         "stream": False,
         "options": options,
@@ -146,7 +144,7 @@ def interroga_sml(prompt, schema):
 
 
 def generation(prompt, assisted=False):
-    """Esegue una singola generazione, diretta o assistita da geopy."""
+    #Esegue una singola generazione, diretta o assistita da geopy.
     if assisted:
         istruzioni = get_assisted_prompt()
         schema = SCHEMA_COORDINATES_ASSISTED
@@ -160,11 +158,10 @@ def generation(prompt, assisted=False):
         + "\nROUTE TO PROCESS:\n"
         + prompt
     )
+    risposta = interroga_sml(prompt_completo, schema) #Gli errori di richiesta passano a benchmark2.py.
+
     try:
-        risposta = interroga_sml(prompt_completo, schema)
         dati = valida_risposta(risposta, schema)
-    except requests.RequestException as errore:
-        return risultato_benchmark({}, errore=errore)
     except CoordError as errore:
         return risultato_benchmark(errore.full_AI_response, errore=errore)
 

@@ -54,8 +54,19 @@ PROMPT_VERSION_BENCHMARK1="1.0" #Aggiorna quando modifichi le istruzioni delle p
 
 # ========================== BENCHMARK 2 ==========================
 
+EXPERIMENT_BENCHMARK2="v1.0" #Versione dell'esperimento dentro generati/benchmark_02/.
+DATASET_VERSION_BENCHMARK2="1.0" #Aggiorna quando modifichi il dataset.
+PROMPT_VERSION_BENCHMARK2="1.0" #Aggiorna quando modifichi le istruzioni delle pipeline.
+
 
 #PARAMETRI COMUNI AI BENCHMARK
+
+MODELS={ #Associa ogni modello Ollama al suo file di risultati.
+    "LiquidAI/lfm2.5-1.2b-instruct:q4_k_m":"un_miliardo_parametri.json",
+    "openbmb/minicpm5-2b":"due_miliardi_parametri.json",
+    "qwen3.5:4b-q4_K_M":"quattro_miliardi_parametri.json",
+    "qwen3.5:9b-q4_K_M":"nove_miliardi_parametri.json"
+}
 
 SEEDS=[42,43,44,45,46] #Una generazione per ogni seed, a parità di modello, pipeline e prompt.
 SAMPLING_INTERVAL=0.2 #Intervallo in secondi tra le letture dei sensori.
@@ -63,6 +74,8 @@ SAMPLING_INTERVAL=0.2 #Intervallo in secondi tra le letture dei sensori.
 
 #OLLAMA
 
+MODELLO="qwen3.5:4b-q4_K_M" #Modello predefinito fuori dai benchmark.
+SEED=None #Il benchmark imposta il seed della singola prova.
 RUNTIME="Ollama" #Il benchmark legge la versione dal server.
 TEMPERATURE=0.1 #Temperatura di generazione.
 NUM_CTX=16384 #Dimensione del contesto in token.

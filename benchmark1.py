@@ -9,20 +9,13 @@ import pipeline as pip
 from monitor import Monitor
 
 
-MODELS={
-    "LiquidAI/lfm2.5-1.2b-instruct:q4_k_m":"un_miliardo_parametri.json",
-    "openbmb/minicpm5-2b":"due_miliardi_parametri.json",
-    "qwen3.5:4b-q4_K_M":"quattro_miliardi_parametri.json",
-    "qwen3.5:9b-q4_K_M":"nove_miliardi_parametri.json"
-}
-
 PIPELINES=["json","json_unrestricted","XML","WPML"]
 API=pip.OLLAMA_URL.rsplit("/",1)[0] #Ricava l'indirizzo fino a /api.
 
 
 def leggi_ollama(endpoint):
-    risposta=requests.get(f"{API}/{endpoint}",timeout=5) #Richiede solo informazioni, senza generare missioni.
-    risposta.raise_for_status()
+    risposta=requests.get(f"{API}/{endpoint}",timeout=5) #Interroga Ollama senza avviare una generazione.
+    risposta.raise_for_status() #Segnala gli errori HTTP prima di leggere il JSON.
     return risposta.json()
 
 
@@ -30,12 +23,12 @@ def salva(percorso,dati):
     temp=percorso.with_suffix(".tmp") #Protegge il JSON precedente durante la scrittura.
 
     with open(temp,"w",encoding="utf-8") as file:
-        json.dump(dati,file,indent=2,ensure_ascii=False,allow_nan=False)
+        json.dump(dati,file,indent=2,ensure_ascii=False,allow_nan=False) #Rifiuta NaN e valori infiniti.
 
-    temp.replace(percorso) #Sostituisce il JSON precedente solamente dopo aver completato la scrittura.
+    temp.replace(percorso) #Sostituisce il JSON solo a scrittura completata.
 
 
-def configurazione():
+def configurazione(): #Raccoglie i parametri da confrontare alla ripresa.
     return {
         "experiment":cfg.EXPERIMENT_BENCHMARK1,
         "hardware":cfg.HARDWARE,
@@ -47,51 +40,54 @@ def configurazione():
         "cooling":cfg.COOLING,
         "os":cfg.OS,
         "runtime":cfg.RUNTIME,
-        "runtime_version":leggi_ollama("version")["version"], #Versione del server Ollama utilizzato.
+        "runtime_version":leggi_ollama("version")["version"], #Versione del server Ollama.
 
         "temperature":cfg.TEMPERATURE,
-        "num_ctx":cfg.NUM_CTX,
-        "num_predict":cfg.NUM_PREDICT,
+        "num_ctx":cfg.NUM_CTX, #Dimensione del contesto in token.
+        "num_predict":cfg.NUM_PREDICT, #Limite di token da generare (-1 senza limite fisso).
         "think":cfg.THINK,
-        "keep_alive":cfg.KEEP_ALIVE,
+        "keep_alive":cfg.KEEP_ALIVE, #Quanto resta in memoria il modello dopo la richiesta.
         "seeds":cfg.SEEDS,
-        "repetitions":len(cfg.SEEDS),
+        "repetitions":len(cfg.SEEDS), #Una prova per seed a parità di modello, pipeline e prompt.
         "timeout":cfg.TIMEOUT,
-        "sampling_interval":cfg.SAMPLING_INTERVAL,
+        "sampling_interval":cfg.SAMPLING_INTERVAL, #Secondi tra due letture dei sensori.
         "energy_method":"nvml_counter",
-        "constrained_decoding":{"json":True,"json_unrestricted":False,"XML":False,"WPML":False},
+        "constrained_decoding":{"json":True,"json_unrestricted":False,"XML":False,"WPML":False}, #Solo json impone lo schema in generazione.
 
         "dataset_version":cfg.DATASET_VERSION_BENCHMARK1,
         "prompt_version":cfg.PROMPT_VERSION_BENCHMARK1,
 
-        "mission_limits":{k:v for k,v in vars(cfg).items() if k.startswith(("MIN_","MAX_"))},
-        "dji":{**pip.valori_attesi,"payload_index":cfg.PAYLOAD_INDEX,"payload_indices":cfg.PAYLOAD_INDICES},
+        "mission_limits":{k:v for k,v in vars(cfg).items() if k.startswith(("MIN_","MAX_"))}, #Raccoglie i limiti MIN_ e MAX_ da config.py.
+        "dji":{**pip.valori_attesi,"payload_index":cfg.PAYLOAD_INDEX,"payload_indices":cfg.PAYLOAD_INDICES}, #Integra i valori DJI con gli indici del payload.
         "units":{"duration":"ns","timeout":"s","sampling_interval":"s","peak_memory":"MiB",
                  "temperature_sensors":"°C","average_power":"W","energy_consumption":"J"}
     }
 
 
-def esegui_test(prompt,pipeline,seed,digest):
-    pip.SEED=seed #Imposta il seed utilizzato da interroga_llama().
-
+def esegui_test(prompt,pipeline,seed,digest,model=None):
     try:
-        caricati=leggi_ollama("ps")["models"] #Controlla se il modello è già in memoria.
-        cold_start=digest not in [m["digest"] for m in caricati]
+        caricati=leggi_ollama("ps")["models"] #Modelli attualmente in memoria.
+        cold_start=digest not in [m["digest"] for m in caricati] #True se il modello deve essere caricato.
     except (requests.RequestException,ValueError,KeyError,TypeError):
-        cold_start=None #Se il controllo fallisce, lo stato iniziale rimane sconosciuto.
+        cold_start=None #Stato ignoto, la prova prosegue.
 
+    modello_precedente,seed_precedente=cfg.MODELLO,cfg.SEED
     monitor=Monitor(cfg.SAMPLING_INTERVAL)
-    monitor.start() #Avvia un nuovo monitoraggio per questa singola generazione.
-    timestamp=datetime.now(timezone.utc).isoformat()
-    inizio=time.perf_counter_ns()
+    monitor.start() #Campiona i sensori durante la prova.
+    timestamp=datetime.now(timezone.utc).isoformat() #Registra l'ora di avvio in UTC.
+    if model is not None:
+        cfg.MODELLO=model
+    cfg.SEED=seed #Lo stesso seed viene inviato a Ollama e salvato nel JSON.
 
     errore=None
+    inizio=time.perf_counter_ns() #Cronometra solo la pipeline.
     try:
-        risultato=pip.avviopipelines(prompt,pipeline,benchmark=True) #Una sola generazione per seed.
+        risultato=pip.avviopipelines(prompt,pipeline,benchmark=True) #Richiede anche i dati del benchmark.
     except requests.RequestException as e:
-        errore=e
+        errore=e #Conserva l'errore per classificare la prova.
     finally:
-        durata=time.perf_counter_ns()-inizio #Misura solo la chiamata alla pipeline.
+        durata=time.perf_counter_ns()-inizio #Esclude l'avvio e l'arresto del monitor.
+        cfg.MODELLO,cfg.SEED=modello_precedente,seed_precedente #Ripristina i valori precedenti.
         misurazioni=monitor.stop() #Ferma il thread anche in caso di errore.
 
     if errore is not None:
@@ -104,11 +100,11 @@ def esegui_test(prompt,pipeline,seed,digest):
             stato="request_error"
 
     elif not risultato["valid_structure"]:
-        stato="invalid"
+        stato="invalid" #La risposta non supera la validazione.
     elif risultato["error"] is not None or risultato["mission_dict"] is None:
-        stato="conversion_error" #La struttura è valida ma la conversione è fallita.
+        stato="conversion_error" #Struttura valida, conversione fallita.
     else:
-        stato="ok"
+        stato="ok" #Missione creata, correttezza semantica da valutare.
 
     risultato.update({
         "seed":seed,
@@ -117,19 +113,19 @@ def esegui_test(prompt,pipeline,seed,digest):
         "cold_start":cold_start,
         "pipeline_duration":durata
     })
-    risultato.update(misurazioni) #Inserisce i parametri fisici direttamente nella generazione.
+    risultato.update(misurazioni) #Aggiunge le misure hardware alla prova.
     return risultato
 
 
 def main():
-    base=Path(__file__).resolve().parent #Recupera la cartella contenente benchmark1.py.
-    cartella=base/"generati"/"benchmark_01"/cfg.EXPERIMENT_BENCHMARK1
+    base=Path(__file__).resolve().parent #Usa la cartella dello script come base.
+    cartella=base/"generati"/"benchmark_01"/cfg.EXPERIMENT_BENCHMARK1 #Una cartella per versione dell'esperimento.
     cartella.mkdir(parents=True,exist_ok=True)
 
     with open(base/"dataset"/"dataset_benchmark1.json",encoding="utf-8") as file:
         dataset=json.load(file)
 
-    if not cfg.SEEDS or len(set(cfg.SEEDS))!=len(cfg.SEEDS):
+    if not cfg.SEEDS or len(set(cfg.SEEDS))!=len(cfg.SEEDS): #Ogni seed deve identificare una sola ripetizione.
         raise ValueError("La lista dei seed è vuota o contiene duplicati.")
 
     percorso_config=cartella/"configurazione.json"
@@ -139,55 +135,54 @@ def main():
         with open(percorso_config,encoding="utf-8") as file:
             precedenti=json.load(file)
 
-        for campo in parametri: #Evita di mescolare prove diverse nella stessa cartella.
+        for campo in parametri: #Confronta i parametri attuali con quelli salvati.
             if precedenti.get(campo)!=parametri[campo]:
                 raise ValueError(f"È cambiato {campo}. Cambia versione in EXPERIMENT_BENCHMARK1.")
     else:
-        if any((cartella/nome).exists() for nome in MODELS.values()):
+        if any((cartella/nome).exists() for nome in cfg.MODELS.values()): #Blocca la ripresa se manca la configurazione originale.
             raise ValueError("Risultati senza configurazione. Cambia versione in EXPERIMENT_BENCHMARK1.")
-        salva(percorso_config,parametri) #Scrive la configurazione globale una sola volta.
+        salva(percorso_config,parametri) #Salva la configurazione al primo avvio.
 
-    installati={m["name"].lower():m for m in leggi_ollama("tags")["models"]}
+    installati={m["name"].lower():m for m in leggi_ollama("tags")["models"]} #Indicizza i modelli installati per nome in minuscolo.
 
-    for model,nome_file in MODELS.items():
-        pip.MODELLO=model #Imposta il modello utilizzato dalla pipeline.
-        percorso=cartella/nome_file
-        nome=model.lower()
-        info=installati.get(nome) or installati.get(nome+":latest") #Ollama può aggiungere il tag :latest.
+    for model,nome_file in cfg.MODELS.items(): #Scorre i modelli scelti per il benchmark.
+        percorso=cartella/nome_file #File del modello per questa versione.
+        nome=model.lower() #Ignora le differenze tra maiuscole e minuscole.
+        info=installati.get(nome) or installati.get(nome+":latest") #Se il nome manca, prova anche con il tag :latest.
 
-        if info is None:
+        if info is None: #Nessuno dei due nomi è presente in Ollama.
             raise ValueError(f"Modello non trovato in Ollama: {model}. Controlla ollama list.")
 
-        if percorso.exists(): #Riprende i test precedenti.
+        if percorso.exists(): #Riprende le prove del modello.
             with open(percorso,encoding="utf-8") as file:
-                risultati=json.load(file) #Conserva i risultati precedenti e aggiunge quelli mancanti.
+                risultati=json.load(file) #Recupera i risultati e i seed già registrati.
 
-            if risultati.get("model_digest")!=info["digest"]: #Il digest identifica la versione del modello.
+            if risultati.get("model_digest")!=info["digest"]: #Il digest rileva cambi di modello a parità di nome.
                 raise ValueError(f"È cambiato il modello {model}. Cambia versione in EXPERIMENT_BENCHMARK1.")
-        else:
-            risultati={"model":model,"model_digest":info["digest"],
-                       "quantization":info["details"]["quantization_level"]}
+        else: #Prima esecuzione per questo modello.
+            risultati={"model":model,"model_digest":info["digest"], #Conserva il digest per la ripresa.
+                       "quantization":info["details"]["quantization_level"]} #Quantizzazione rilevata da Ollama.
 
         for pipeline in PIPELINES:
-            gruppo=risultati.setdefault(pipeline,{}) #Recupera il dizionario della pipeline oppure lo crea.
+            gruppo=risultati.setdefault(pipeline,{}) #Crea il gruppo solo se manca, preservando i risultati.
 
             for difficulty,missioni in dataset.items(): #Scorre i livelli di difficoltà.
                 livello=gruppo.setdefault(difficulty,{})
 
                 for m in missioni: #Scorre le singole missioni.
-                    prove=livello.setdefault(m["id"],{}) #Contiene P1 e P2 della stessa missione.
+                    prove=livello.setdefault(m["id"],{}) #Raggruppa P1 e P2 per ID missione.
 
-                    for ptype,prompt in m["prompts"].items(): #Recupera il tipo di prompt e il testo.
-                        ripetizioni=prove.setdefault(ptype,{}) #Ogni prompt contiene i propri seed.
+                    for ptype,prompt in m["prompts"].items(): #P1 tecnico, P2 naturale.
+                        ripetizioni=prove.setdefault(ptype,{}) #Separa i seed delle due formulazioni.
 
                         for seed in cfg.SEEDS:
-                            if str(seed) in ripetizioni:
+                            if str(seed) in ripetizioni: #Nel JSON i seed sono chiavi testuali.
                                 continue #Salta anche i fallimenti già registrati.
 
-                            print(model,pipeline,difficulty,m["id"],ptype,seed,flush=True)
-                            risultato=esegui_test(prompt,pipeline,seed,risultati["model_digest"])
-                            ripetizioni[str(seed)]=risultato #Le chiavi dei JSON sono stringhe.
-                            salva(percorso,risultati) #Salva al termine di ogni singola generazione.
+                            print(model,pipeline,difficulty,m["id"],ptype,seed,flush=True) #Mostra subito la prova in corso.
+                            risultato=esegui_test(prompt,pipeline,seed,risultati["model_digest"],model)
+                            ripetizioni[str(seed)]=risultato #Usa la stessa chiave anche dopo la rilettura.
+                            salva(percorso,risultati) #Salva ogni prova per poter riprendere il benchmark.
 
 
 if __name__=="__main__":

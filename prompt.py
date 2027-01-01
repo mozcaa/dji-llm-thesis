@@ -13,6 +13,15 @@ from config import (
 )
 
 
+def get_prompt_json_restricted():
+  return """
+You are a JSON mission generator for DJI drones.
+Return one valid JSON object only. No Markdown, explanations or extra text.
+Use the exact case-sensitive field names defined in the provided schema.
+Do not add fields or parameters. Use finite numbers without quotes.
+"""
+
+
 def get_prompt_json_unrestricted():
   return f"""
 You are a JSON mission generator for DJI drones.
@@ -23,7 +32,7 @@ Do not add fields or parameters. Use finite numbers without quotes.
 MISSION:
 - payloadIndex: global integer in {PAYLOAD_INDICES}. Use {PAYLOAD_INDEX} if unspecified.
 - waypoints: array of at least one waypoint object.
-Generate exactly the requested waypoints in order, starting with WP0.
+Generate exactly the requested waypoints in order, starting with Waypoint 0.
 
 WAYPOINT:
 - lat: number from {MIN_LAT} to {MAX_LAT}
@@ -406,13 +415,13 @@ the speeds of the other waypoints.
 Every wpml:waypointSpeed must independently
 match the user's request.
 
-If WP0 has speed 20 and WP1 must have
+If WP0 has speed 5 m/s and WP1 must have
 twice the speed of WP0:
 
-- WP0: waypointSpeed = 20
-- WP1: waypointSpeed = 40
+- WP0: waypointSpeed = 5
+- WP1: waypointSpeed = 10
 
-Do not copy 20 into both waypoints.
+Do not copy 5 into both waypoints.
 
 """
 # """B. CALCULATING HORIZONTAL DISTANCE
@@ -794,35 +803,73 @@ Write numerical fields without unit symbols.
 
 # ========================== BENCHMARK 2 ==========================
 
-_COORDINATE_RULES = """Return only JSON. Copy the initial latitude and longitude into start_point (lat, lon).
-Use one array item per move, in order. Keep repeated moves. Each move starts at the previous endpoint.
-Distances are in meters (1 km = 1000 m). Bearings are degrees clockwise from north.
+_COORDINATE_RULES = """Return one compact JSON object only. Read the moves only from ROUTE TO PROCESS.
+Copy the starting latitude to start_point.lat and longitude to start_point.lon.
+Preserve both signs and all digits. Keep the start separate from the moves.
 
-Direction | N | NE | E  | SE  | S   | SW  | W   | NW
-Bearing   | 0 | 45 | 90 | 135 | 180 | 225 | 270 | 315
+Count the distance-direction pairs in the route before writing the array.
+One pair is one move, including a diagonal. Keep every repeated move in order.
+Copy distances in meters as given.
+Write exactly one array item per move. Close the array and object immediately
+after the last move. Do not output calculations, comments or extra fields.
 """
 
 
 def get_assisted_prompt():
     return _COORDINATE_RULES + """
-Fill directions with distance and bearing only. Python calculates the endpoints.
-Example: 100 m north means {"distance":100,"bearing":0}.
+Fill directions. Each item has just two numbers: distance in meters and bearing
+in degrees clockwise from north. Python will calculate the coordinates.
+
+For each move, copy its distance and look up its whole direction word below.
+Use the mapping only to translate that word. Never list the mapping itself.
+north = 0       south = 180
+east = 90       west = 270
+northeast = 45  southwest = 225
+southeast = 135 northwest = 315
+
+Check each pair against the route, including the last one. Keep the full
+distance for a diagonal. Do not split it, add moves or merge repetitions.
+
+EXAMPLE ONLY
+From latitude -45.0 and longitude -7.25, move 36 meters northwest.
+{"start_point":{"lat":-45.0,"lon":-7.25},"directions":[{"distance":36,"bearing":315}]}
+
+IMPORTANT: Use the example for structure only. Do NOT copy its data.
+Read the start and all moves from ROUTE TO PROCESS.
+Return one distance-bearing pair per requested move.
 """
 
 
 def get_non_assisted_prompt():
     return _COORDINATE_RULES + """
-Calculate each endpoint and append its lat and lon in decimal degrees to new_coordinates.
-Do not include the starting point in this array.
+Fill new_coordinates with arrival points only. Each item contains lat and lon
+in decimal degrees. Begin at start_point. Do not put start_point in the array.
 
-For each move of d meters, find the signed north and east distances (n, e):
-N: (d, 0)    S: (-d, 0)    E: (0, d)    W: (0, -d)
-For diagonals use a = d * 0.70710678:
-NE: (a, a)   SE: (-a, a)   SW: (-a, -a)   NW: (a, -a)
+For each move of d meters, use the current latitude and longitude as a pair.
+Compute the small changes in millionths of a degree first:
+- For north, south, east or west, use u = d * 8.98311175.
+- For a diagonal, use u = d * 6.35201922 for each axis.
+- If the move has an east or west component, compute
+  v = u / cos(current_lat * pi / 180). Use the latitude before this move.
 
-Use the current lat and lon for both calculations:
-new_lat = lat + n / 111320
-new_lon = lon + e / (111320 * cos(lat * pi / 180))
-For 100 m north (bearing 0), add 100 / 111320 to lat and keep lon unchanged.
-Use the new point for the next move. Round only final output to 7 decimal places.
+Pick one pair of signed changes (dy, dx) for the direction:
+north (+u, 0)       south (-u, 0)       east (0, +v)        west (0, -v)
+northeast (+u, +v)  southeast (-u, +v)  southwest (-u, -v)  northwest (+u, -v)
+
+Convert the changes to degrees before adding them:
+new_lat = current_lat + dy / 1000000
+new_lon = current_lon + dx / 1000000
+
+A zero change leaves that coordinate unchanged. North increases latitude
+and east increases longitude, even for negative values. Check the decimal
+places. Append the arrival once, then use its unrounded values for the next
+move. Round only the output coordinates to 7 decimal places.
+
+EXAMPLE ONLY
+From latitude -45.0 and longitude -7.25, move 36 meters northwest.
+{"start_point":{"lat":-45.0,"lon":-7.25},"new_coordinates":[{"lat":-44.9997713,"lon":-7.2503234}]}
+
+IMPORTANT: Use the example for structure only. Do NOT copy its data.
+Read the start and all moves from ROUTE TO PROCESS.
+Calculate one new arrival per requested move.
 """
